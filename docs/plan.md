@@ -27,6 +27,9 @@
 - Ubuntu 26.04.1 LTS, GNOME на **Wayland**; расширение `ubuntu-appindicators@ubuntu.com` установлено.
 - GPU: **NVIDIA RTX 3060** (`nvidia-smi` работает: 38 °C, 12 ГБ VRAM).
 - Python: 3.14.4 (системный).
+- `uv`: 0.13.10 (`~/.local/bin/uv`).
+- PySide6 под Python 3.14 доступен с версии **6.10** (6.10.1 поддерживает 3.14 официально) — откат на 3.13 не требуется.
+- Пакет NVML на PyPI — **`nvidia-ml-py`** (импортируется как `pynvml`).
 - Ollama: 0.40.18, демон на `http://127.0.0.1:11434`.
 - RAM 16 ГБ, CPU 16 потоков.
 
@@ -40,8 +43,9 @@
 
 ### Этап 0 — Окружение
 - [x] Директория проекта и git-репозиторий + GitHub remote (`GrabNikita/llm-monitor`).
-- [ ] `uv` установлен, проект инициализирован (`pyproject.toml`, venv, зависимости).
-- [ ] VSCode: `launch.json`, настройки.
+- [x] `uv` установлен (0.13.10); созданы `pyproject.toml`, `.python-version`, `README.md`, `.gitignore`, `src/llmmon/__init__.py`.
+- [ ] Установка зависимостей — `uv sync` (выполняет разработчик).
+- [x] VSCode: `launch.json`, настройки.
 
 ### Этап 1 — Каркас (MVP)
 - [ ] `QApplication` + `QSystemTrayIcon` (иконка, tooltip, меню «Открыть окно»/«Выход») + `QMainWindow`.
@@ -67,13 +71,15 @@
 
 ## Текущий статус
 
-- Репозиторий клонирован в `~/VSCodeProjects/llm-monitor` (пока только `LICENSE`).
-- `uv` ещё **не установлен** (первый шаг Этапа 0).
-- Код MVP ещё не написан.
+- Репозиторий клонирован в `~/VSCodeProjects/llm-monitor`; remote `origin` = `git@github.com:GrabNikita/llm-monitor.git`.
+- Этап 0 почти завершён: `uv` 0.13.10 установлен; созданы `pyproject.toml`, `.python-version`, `README.md`, `.gitignore`, `src/llmmon/__init__.py`, `.vscode/settings.json`, `.vscode/launch.json`.
+- Осталось по Этапу 0: запустить `uv sync` (установка зависимостей) и удалить лишний каталог `venv/` (создан `python3 -m venv`; рабочий — `.venv/` от uv).
+- `uv run llmmon` заработает после создания `src/llmmon/__main__.py` (Этап 1).
+- Код MVP ещё не написан (Этапы 1–5).
 
 ## Следующие шаги (по порядку)
 
-1. Установить `uv` и инициализировать проект в `~/VSCodeProjects/llm-monitor`.
+1. Завершить Этап 0: `uv sync`, удалить `venv/`, проверить `uv run ruff --version` и `uv run pytest --version`.
 2. Написать каркас (Этап 1) + ресурсы (Этап 2).
 3. Написать провайдер Ollama (Этап 3) и окно со списком (Этап 4).
 4. Сделать трей-показатели (Этап 5) — MVP готов.

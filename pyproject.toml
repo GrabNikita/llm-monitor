@@ -1,0 +1,32 @@
+[project]
+name = "llm-monitor"
+version = "0.1.0"
+description = "Монитор локальных LLM-моделей для Linux-десктопа (трей + окно)."
+readme = "README.md"
+requires-python = ">=3.14"
+license = "MIT"
+dependencies = [
+    "PySide6>=6.10",       # Python 3.14 требует PySide6 6.10+
+    "psutil>=6.0",
+    "nvidia-ml-py>=12.0",  # пакет NVML; импортируется как `pynvml`
+    "httpx>=0.28",
+]
+
+[project.scripts]
+llmmon = "llmmon.__main__:main"
+
+[dependency-groups]
+dev = [
+    "ruff>=0.8",
+    "pytest>=8.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/llmmon"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

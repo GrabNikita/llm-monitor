@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Виртуальные окружения
+.venv/
+venv/
+
+# uv
+.uv/
+
+# Кэши тестов и линтера
+.pytest_cache/
+.ruff_cache/
