@@ -35,24 +35,35 @@
 
 ## Архитектура
 
-Структура файлов — в `AGENTS.md` (раздел «Структура проекта»).
+Два вида провайдеров с единым интерфейсом:
 
-Единый интерфейс `Provider`: `list_installed()`, `list_running()`, `start()`, `stop()`, метрики на модель. Каждый источник — отдельный провайдер.
+1. **Ресурсные провайдеры GPU** (`src/llmmon/resources/providers/`) — реализованы:
+   - `BaseResourceProvider` — интерфейс: `is_available()`, `get_name()`, `get_total_video_memory()`, `get_used_video_memory()` (в МиБ), `get_gpu_utilization()` (в %).
+   - `PynvmlResourceProvider` — основной (NVML через `pynvml`).
+   - `NvidiaSMIResourceProvider` — fallback (подпроцесс `nvidia-smi`).
+   - Выбор провайдера: NVML → nvidia-smi → «—». При недоступности методы возвращают `None`, UI показывает «—».
+
+2. **Провайдеры моделей** — `list_installed()`, `list_running()`, `start()`, `stop()`, метрики на модель. Ещё не реализованы (Этап 3): Ollama, затем llama.cpp.
+
+Структура файлов — в `AGENTS.md` (раздел «Структура проекта»).
 
 ## Этапы
 
 ### Этап 0 — Окружение
 - [x] Директория проекта и git-репозиторий + GitHub remote (`GrabNikita/llm-monitor`).
-- [x] `uv` установлен (0.13.10); созданы `pyproject.toml`, `.python-version`, `README.md`, `.gitignore`, `src/llmmon/__init__.py`.
-- [ ] Установка зависимостей — `uv sync` (выполняет разработчик).
+- [x] `uv` установлен (0.13.10); созданы `pyproject.toml`, `.python-version`, `README.md`, `.gitignore`.
+- [x] Установка зависимостей — `uv sync` (выполнено разработчиком).
 - [x] VSCode: `launch.json`, настройки.
 
 ### Этап 1 — Каркас (MVP)
-- [ ] `QApplication` + `QSystemTrayIcon` (иконка, tooltip, меню «Открыть окно»/«Выход») + `QMainWindow`.
+- [x] `QApplication` + `QMainWindow` (`__main__.py`, `window.py`).
+- [ ] `QSystemTrayIcon` (иконка, tooltip, меню «Открыть окно»/«Выход»).
 
 ### Этап 2 — Ресурсы компьютера (MVP)
-- [ ] CPU/RAM через `psutil`; GPU через `pynvml` (fallback `nvidia-smi`, иначе «—»).
-- [ ] Панель индикаторов сверху окна, обновление по таймеру (~1–2 с).
+- [x] GPU через `pynvml` (fallback `nvidia-smi`, иначе «—»): всего/используемая видеопамять + загрузка GPU.
+- [x] Панель индикаторов сверху окна, обновление по таймеру (3 раза/с).
+- [ ] CPU/RAM через `psutil`.
+- [ ] Температура GPU.
 
 ### Этап 3 — Провайдер Ollama (MVP)
 - [ ] `providers/base.py` + `providers/ollama.py`.
@@ -72,15 +83,18 @@
 ## Текущий статус
 
 - Репозиторий клонирован в `~/VSCodeProjects/llm-monitor`; remote `origin` = `git@github.com:GrabNikita/llm-monitor.git`.
-- Этап 0 почти завершён: `uv` 0.13.10 установлен; созданы `pyproject.toml`, `.python-version`, `README.md`, `.gitignore`, `src/llmmon/__init__.py`, `.vscode/settings.json`, `.vscode/launch.json`.
-- Осталось по Этапу 0: запустить `uv sync` (установка зависимостей) и удалить лишний каталог `venv/` (создан `python3 -m venv`; рабочий — `.venv/` от uv).
-- `uv run llmmon` заработает после создания `src/llmmon/__main__.py` (Этап 1).
-- Код MVP ещё не написан (Этапы 1–5).
+- Этап 0 завершён: `uv sync` выполнен (`.venv` с зависимостями), лишний `venv/` удалён.
+- Каркас окна (Этап 1, частично): `QApplication` + `QMainWindow` готовы (`__main__.py`, `window.py`); системный трей не сделан.
+- GPU-часть Этапа 2 реализована:
+  - `BaseResourceProvider` + провайдеры `PynvmlResourceProvider` (NVML) и `NvidiaSMIResourceProvider` (fallback `nvidia-smi`).
+  - `ResourcesRenderer` — панель сверху окна, строки по левому краю: имя провайдера, загрузка GPU, всего/используемая видеопамять. Опрос 3 раза/с через `QTimer`; graceful-деградация (при недоступности — «—», WARNING-лог, без падения).
+  - Юнит-тесты обоих провайдеров (`tests/test_pynvml_resource_provider.py`, `tests/test_nvidia_smi_resource_provider.py`).
+- Не сделано: CPU/RAM (`psutil`), температура GPU, системный трей, провайдер Ollama, список моделей, показатели в трее.
 
 ## Следующие шаги (по порядку)
 
-1. Завершить Этап 0: `uv sync`, удалить `venv/`, проверить `uv run ruff --version` и `uv run pytest --version`.
-2. Написать каркас (Этап 1) + ресурсы (Этап 2).
+1. Доделать Этап 1: системный трей (`QSystemTrayIcon`).
+2. Доделать Этап 2: CPU/RAM через `psutil`, температура GPU.
 3. Написать провайдер Ollama (Этап 3) и окно со списком (Этап 4).
 4. Сделать трей-показатели (Этап 5) — MVP готов.
 5. Затем Этап 6 и llama.cpp.

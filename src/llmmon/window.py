@@ -1,5 +1,7 @@
-from PySide6.QtWidgets import QMainWindow
+from PySide6.QtWidgets import QMainWindow, QVBoxLayout, QWidget
+
 from llmmon.resources.resources_renderer import ResourcesRenderer
+
 
 class MainWindow(QMainWindow):
     def __init__(self, parent=None):
@@ -7,8 +9,12 @@ class MainWindow(QMainWindow):
         self.setWindowTitle("LLM Monitor")
         self.resize(800, 600)
 
-        # Initialize the resources renderer
-        self.renderer = ResourcesRenderer(self)
+        central = QWidget(self)
+        layout = QVBoxLayout(central)
 
-        # Set the renderer as the central widget
-        self.setCentralWidget(self.renderer)
+        self.resource_renderer = ResourcesRenderer(central)
+        layout.addWidget(self.resource_renderer)
+
+        layout.addStretch(1)
+
+        self.setCentralWidget(central)

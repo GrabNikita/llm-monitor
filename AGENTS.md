@@ -32,26 +32,38 @@ uv run pytest           # тесты
 
 Команды, которые что-либо изменяют или запускают GUI (`uv sync`, `uv run ruff format .`, `uv run llmmon`), агент сам не выполняет — предлагает разработчику (см. раздел 12).
 
-## 4. Структура проекта (целевая)
+## 4. Структура проекта
 
 ```
 llm-monitor/
 ├─ pyproject.toml
 ├─ README.md
 ├─ LICENSE
+├─ AGENTS.md
+├─ docs/
+│  └─ plan.md
 ├─ src/llmmon/
-│  ├─ __init__.py
-│  ├─ __main__.py       # точка входа: `uv run llmmon`
-│  ├─ window.py         # главное окно: панель ресурсов + таблица моделей
+│  ├─ __main__.py                          # точка входа: `uv run llmmon`
+│  ├─ window.py                            # главное окно: панель ресурсов + (позже) таблица моделей
 │  └─ resources/
+│     ├─ resources_renderer.py             # панель ресурсов: опрос GPU-провайдера и вывод
+│     └─ providers/
+│        ├─ base_resource_provider.py      # интерфейс ресурс-провайдера GPU
+│        ├─ pynvml_resource_provider.py    # NVML (pynvml) — основной
+│        └─ nvidia_smi_resource_provider.py # fallback через nvidia-smi
 └─ tests/
+   ├─ test_pynvml_resource_provider.py
+   └─ test_nvidia_smi_resource_provider.py
 ```
+
+Планируется добавить: `tray.py` (системный трей), `models/providers/` (Ollama, llama.cpp).
 
 ## 5. Ключевые технические ограничения
 
 - **Трей на GNOME/Wayland**: AppIndicator даёт только иконку + меню. Произвольного текста и left-click события нет. Поэтому показатели рисуются на иконке (`QPainter`), полная строка — в `tooltip`, а окно открывается пунктом меню «Открыть окно».
 - Для трея нужно расширение `ubuntu-appindicators@ubuntu.com` (на машине уже установлено).
 - **GPU-доступ деградирует грациозно**: если NVML/`nvidia-smi` недоступны (например, в песочнице агента) — возвращать `None`, UI показывает «—», приложение не падает.
+- **Ресурс-провайдеры GPU** (`src/llmmon/resources/providers/`) — единый интерфейс `BaseResourceProvider`: `is_available()`, `get_name()`, `get_total_video_memory()`, `get_used_video_memory()`, `get_gpu_utilization()`. Выбор: `pynvml` → `nvidia-smi` → «—».
 - Каждый источник моделей — отдельный провайдер с единым интерфейсом. Первый — Ollama; llama.cpp добавить вторым.
 - Ollama API: `GET /api/tags` (установленные), `GET /api/ps` (запущенные + VRAM/RAM), запуск через keep-alive, остановка через `ollama stop` / API.
 - Подпроцессы (`nvidia-smi`, `ollama stop`) запускать без `shell=True`, передавая аргументы списком.
@@ -61,6 +73,7 @@ llm-monitor/
 - Форматирование и линт — только через ruff (`uv run ruff format .`, `uv run ruff check .`) с настройками по умолчанию (длина строки 88).
 - Дополнительных ручных правил поверх ruff не вводить.
 - Комментарии в коде — на русском.
+- Не писать очевидные комментарии, дублирующие код (например, `# прибавляем единицу` к `x += 1`). Комментарий оправдан, только когда объясняет неочевидное — «зачем» сделано так, а не «что» делает строка.
 
 ## 7. Логирование
 
