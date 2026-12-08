@@ -45,6 +45,10 @@ llm-monitor/
 ├─ src/llmmon/
 │  ├─ __main__.py                          # точка входа: `uv run llmmon`
 │  ├─ window.py                            # главное окно: панель ресурсов + (позже) таблица моделей
+│  ├─ language_menu.py                     # меню выбора языка (EN/RU)
+│  ├─ i18n.py                              # локализация: QTranslator + выбор языка в QSettings
+│  ├─ translations/
+│  │  └─ llmmon_ru.ts                      # переводы (Qt Linguist; .qm компилируется lrelease)
 │  └─ resources/
 │     ├─ resources_renderer.py             # панель ресурсов: опрос GPU-провайдера и вывод
 │     └─ providers/
@@ -52,6 +56,7 @@ llm-monitor/
 │        ├─ pynvml_resource_provider.py    # NVML (pynvml) — основной
 │        └─ nvidia_smi_resource_provider.py # fallback через nvidia-smi
 └─ tests/
+   ├─ test_i18n.py
    ├─ test_pynvml_resource_provider.py
    └─ test_nvidia_smi_resource_provider.py
 ```

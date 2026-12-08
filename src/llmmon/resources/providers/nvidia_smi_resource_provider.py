@@ -17,7 +17,7 @@ class NvidiaSMIResourceProvider(BaseResourceProvider):
                 check=True,
             )
             return True
-        except subprocess.CalledProcessError, OSError:
+        except (subprocess.CalledProcessError, OSError):
             return False
 
     def get_name(self) -> str:
@@ -35,7 +35,7 @@ class NvidiaSMIResourceProvider(BaseResourceProvider):
     def _query_gpu(self, field: str) -> int | None:
         """Возвращает целочисленное значение поля nvidia-smi или None при недоступности."""
         if not self.is_available():
-            logger.warning("nvidia-smi недоступен")
+            logger.warning("nvidia-smi is unavailable")
             return None
 
         try:
@@ -50,12 +50,12 @@ class NvidiaSMIResourceProvider(BaseResourceProvider):
                 check=True,
             )
         except (subprocess.CalledProcessError, OSError) as exc:
-            logger.warning("Ошибка чтения %s через nvidia-smi: %s", field, exc)
+            logger.warning("Error reading %s via nvidia-smi: %s", field, exc)
             return None
 
         match = re.search(r"(\d+)", result.stdout)
         if match is None:
-            logger.warning("Не удалось разобрать вывод nvidia-smi: %r", result.stdout)
+            logger.warning("Could not parse nvidia-smi output: %r", result.stdout)
             return None
 
         return int(match.group(1))

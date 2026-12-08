@@ -21,6 +21,7 @@
 | Источники в первом релизе | **только Ollama**; llama.cpp — вторым провайдером |
 | Объём первой итерации | **MVP**: трей + ресурсы + список моделей Ollama со старт/стоп |
 | Драйвер NVIDIA | работает (580.178.04), чинить не нужно |
+| Локализация (i18n) | **Qt Linguist** (`.ts`/`.qm`): базовый язык английский, переключатель EN/RU в меню окна, выбор в `QSettings`; имя продукта и имена провайдеров проходят через `tr()` (в русской версии остаются английскими); логи — на английском |
 
 ## Факты об окружении (проверено)
 
@@ -80,6 +81,15 @@
 - [ ] (опц.) PyInstaller-бинарь + `.desktop` + автозапуск.
 - [ ] Второй провайдер: llama.cpp.
 
+### Этап 7 — Локализация (i18n)
+- [x] `src/llmmon/i18n.py`: `QTranslator` + выбор языка в `QSettings` (дефолт `en`), `set_language()` рассылает `QEvent.LanguageChange`.
+- [x] Пользовательские строки на английском и обёрнуты в `tr()`: `window.py`, `resources_renderer.py`.
+- [x] Меню `Language` (EN/RU) вынесено в `language_menu.py`; имя продукта и имена провайдеров проходят через `tr()` (в `ru` остаются английскими).
+- [x] Логи переведены на английский.
+- [x] `src/llmmon/translations/llmmon_ru.ts` заполнен (identity для продукта/провайдеров, русский для остального).
+- [x] Юнит-тесты выбора языка `tests/test_i18n.py`.
+- [ ] Скомпилировать `.qm` и проверить переключение вживую (разработчик).
+
 ## Текущий статус
 
 - Репозиторий клонирован в `~/VSCodeProjects/llm-monitor`; remote `origin` = `git@github.com:GrabNikita/llm-monitor.git`.
@@ -89,10 +99,12 @@
   - `BaseResourceProvider` + провайдеры `PynvmlResourceProvider` (NVML) и `NvidiaSMIResourceProvider` (fallback `nvidia-smi`).
   - `ResourcesRenderer` — панель сверху окна, строки по левому краю: имя провайдера, загрузка GPU, всего/используемая видеопамять. Опрос 3 раза/с через `QTimer`; graceful-деградация (при недоступности — «—», WARNING-лог, без падения).
   - Юнит-тесты обоих провайдеров (`tests/test_pynvml_resource_provider.py`, `tests/test_nvidia_smi_resource_provider.py`).
+- Локализация (Этап 7) реализована в коде: `i18n.py` (дефолт `en`, выбор в `QSettings`, переключение через `QTranslator`), `tr()` в `window.py`/`resources_renderer.py`, меню `Language` (EN/RU) вынесено в `language_menu.py`, английские логи, `llmmon_ru.ts` заполнен, тест выбора языка `tests/test_i18n.py`. Осталось разработчику: скомпилировать `.qm` (`pyside6-lrelease`) и проверить переключение вживую.
 - Не сделано: CPU/RAM (`psutil`), температура GPU, системный трей, провайдер Ollama, список моделей, показатели в трее.
 
 ## Следующие шаги (по порядку)
 
+0. Скомпилировать `.qm` и проверить переключение EN/RU вживую (Этап 7): `uv run pyside6-lrelease src/llmmon/translations/llmmon_ru.ts`.
 1. Доделать Этап 1: системный трей (`QSystemTrayIcon`).
 2. Доделать Этап 2: CPU/RAM через `psutil`, температура GPU.
 3. Написать провайдер Ollama (Этап 3) и окно со списком (Этап 4).

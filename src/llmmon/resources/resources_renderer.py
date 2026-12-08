@@ -1,6 +1,6 @@
 import logging
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import QEvent, Qt, QTimer
 from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
 from llmmon.resources.providers.base_resource_provider import BaseResourceProvider
@@ -13,9 +13,7 @@ logger = logging.getLogger(__name__)
 
 POLL_INTERVAL_MS = 1000 // 3
 
-TOTAL_VIDEO_MEMORY_LABEL = "Всего видеопамяти"
-USED_VIDEO_MEMORY_LABEL = "Используется видеопамяти"
-GPU_UTILIZATION_LABEL = "Загрузка GPU"
+NO_DATA = "—"
 
 
 class ResourcesRenderer(QWidget):
@@ -35,7 +33,7 @@ class ResourcesRenderer(QWidget):
         if provider.is_available():
             return provider
 
-        logger.warning("Ни один GPU-провайдер недоступен, ресурсы не отображаются")
+        logger.warning("No GPU resource provider is available, resources are hidden")
         return None
 
     def _read_total_video_memory(self) -> int | None:
@@ -46,26 +44,25 @@ class ResourcesRenderer(QWidget):
     def init_ui(self):
         layout = QVBoxLayout(self)
 
-        provider_name = self.provider.get_name() if self.provider is not None else "—"
-        self.provider_name_label = QLabel(f"Провайдер ресурсов: {provider_name}")
+        self.provider_name_label = QLabel(self)
         self.provider_name_label.setAlignment(
             Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
         )
         layout.addWidget(self.provider_name_label)
 
-        self.gpu_utilization_label = QLabel(self._gpu_utilization_text(None))
+        self.gpu_utilization_label = QLabel(self)
         self.gpu_utilization_label.setAlignment(
             Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
         )
         layout.addWidget(self.gpu_utilization_label)
 
-        self.used_video_memory_label = QLabel(self._used_video_memory_text(None))
+        self.used_video_memory_label = QLabel(self)
         self.used_video_memory_label.setAlignment(
             Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
         )
         layout.addWidget(self.used_video_memory_label)
 
-        self.total_video_memory_label = QLabel(self._total_video_memory_text())
+        self.total_video_memory_label = QLabel(self)
         self.total_video_memory_label.setAlignment(
             Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
         )
@@ -74,21 +71,42 @@ class ResourcesRenderer(QWidget):
         layout.addStretch(1)
 
         self.setLayout(layout)
+        self.retranslate_ui()
+
+    def retranslate_ui(self):
+        self.provider_name_label.setText(self._provider_name_text())
+        self.total_video_memory_label.setText(self._total_video_memory_text())
+        self._refresh()
+
+    def changeEvent(self, event):
+        if event.type() == QEvent.Type.LanguageChange:
+            self.retranslate_ui()
+        super().changeEvent(event)
+
+    def _provider_name_text(self) -> str:
+        name = self.provider.get_name() if self.provider is not None else NO_DATA
+        return self.tr("Resource provider: {}").format(self.tr(name))
 
     def _total_video_memory_text(self) -> str:
         if self.total_video_memory is None:
-            return f"{TOTAL_VIDEO_MEMORY_LABEL}: —"
-        return f"{TOTAL_VIDEO_MEMORY_LABEL}: {self.total_video_memory} МБ"
+            value = NO_DATA
+        else:
+            value = f"{self.total_video_memory} {self.tr('MB')}"
+        return self.tr("Total video memory: {}").format(value)
 
     def _used_video_memory_text(self, used: int | None) -> str:
         if used is None:
-            return f"{USED_VIDEO_MEMORY_LABEL}: —"
-        return f"{USED_VIDEO_MEMORY_LABEL}: {used} МБ"
+            value = NO_DATA
+        else:
+            value = f"{used} {self.tr('MB')}"
+        return self.tr("Used video memory: {}").format(value)
 
     def _gpu_utilization_text(self, value: int | None) -> str:
         if value is None:
-            return f"{GPU_UTILIZATION_LABEL}: —"
-        return f"{GPU_UTILIZATION_LABEL}: {value} %"
+            text = NO_DATA
+        else:
+            text = f"{value} %"
+        return self.tr("GPU utilization: {}").format(text)
 
     def _start_polling(self):
         self.timer = QTimer(self)
@@ -106,7 +124,7 @@ class ResourcesRenderer(QWidget):
                 used = self.provider.get_used_video_memory()
                 utilization = self.provider.get_gpu_utilization()
             except Exception:
-                logger.exception("Неожиданная ошибка чтения данных провайдера")
+                logger.exception("Unexpected error reading provider data")
                 used = None
                 utilization = None
 

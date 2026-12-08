@@ -47,20 +47,20 @@ class PynvmlResourceProvider(BaseResourceProvider):
         try:
             import pynvml
         except ImportError:
-            logger.warning("pynvml недоступен, GPU-ресурсы не читаются")
+            logger.warning("pynvml is unavailable, GPU resources are not read")
             return False
 
         try:
             pynvml.nvmlInit()
             if pynvml.nvmlDeviceGetCount() == 0:
-                logger.warning("NVML не обнаружил GPU")
+                logger.warning("NVML found no GPU")
                 pynvml.nvmlShutdown()
                 return False
             self._pynvml = pynvml
             self._handle = pynvml.nvmlDeviceGetHandleByIndex(0)
             return True
         except pynvml.NVMLError as exc:
-            logger.warning("Ошибка инициализации NVML: %s", exc)
+            logger.warning("NVML init error: %s", exc)
             return False
 
     def _get_memory_info(self) -> Any:
@@ -75,7 +75,7 @@ class PynvmlResourceProvider(BaseResourceProvider):
         try:
             return pynvml.nvmlDeviceGetMemoryInfo(handle)
         except pynvml.NVMLError as exc:
-            logger.warning("Ошибка чтения видеопамяти через NVML: %s", exc)
+            logger.warning("Error reading video memory via NVML: %s", exc)
             return None
 
     def _get_utilization(self) -> Any:
@@ -90,5 +90,5 @@ class PynvmlResourceProvider(BaseResourceProvider):
         try:
             return pynvml.nvmlDeviceGetUtilizationRates(handle)
         except pynvml.NVMLError as exc:
-            logger.warning("Ошибка чтения загрузки GPU через NVML: %s", exc)
+            logger.warning("Error reading GPU utilization via NVML: %s", exc)
             return None
