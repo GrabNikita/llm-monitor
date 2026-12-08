@@ -57,6 +57,10 @@ Creates a virtual environment (`.venv`) and installs the dependencies.
 uv run llmmon
 ```
 
+## Localization
+
+The UI is localized: **English** is the default, and **Russian** is available.
+
 ## Development
 
 ```bash

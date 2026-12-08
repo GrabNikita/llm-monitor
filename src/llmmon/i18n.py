@@ -1,9 +1,9 @@
-"""Локализация интерфейса: QTranslator и выбор языка в QSettings."""
+"""Локализация интерфейса: применение QTranslator."""
 
 import logging
 from pathlib import Path
 
-from PySide6.QtCore import QCoreApplication, QEvent, QLocale, QSettings, QTranslator
+from PySide6.QtCore import QCoreApplication, QEvent, QLocale, QTranslator
 from PySide6.QtWidgets import QApplication
 
 logger = logging.getLogger(__name__)
@@ -13,7 +13,6 @@ DEFAULT_LANGUAGE = "en"
 
 SETTINGS_ORG = "llmmon"
 SETTINGS_APP = "llmmon"
-LANGUAGE_KEY = "language"
 
 _translator: QTranslator | None = None
 
@@ -28,18 +27,9 @@ def translations_dir() -> Path:
     return Path(__file__).resolve().parent / "translations"
 
 
-def current_language() -> str:
-    """Возвращает выбранный язык или английский по умолчанию."""
-    lang = QSettings(SETTINGS_ORG, SETTINGS_APP).value(LANGUAGE_KEY, DEFAULT_LANGUAGE)
-    return lang if lang in SUPPORTED_LANGUAGES else DEFAULT_LANGUAGE
-
-
-def set_language(lang: str) -> None:
-    """Переключает язык, сохраняет выбор и уведомляет виджеты о смене перевода."""
+def apply_language(lang: str) -> None:
+    """Применяет перевод для указанного языка (не сохраняет выбор)."""
     global _translator
-
-    if lang not in SUPPORTED_LANGUAGES:
-        lang = DEFAULT_LANGUAGE
 
     app = QCoreApplication.instance()
     if app is not None:
@@ -47,6 +37,7 @@ def set_language(lang: str) -> None:
             app.removeTranslator(_translator)
             _translator = None
 
+        # Английский — базовый язык (строки в коде), .qm нужен только для остальных.
         if lang != DEFAULT_LANGUAGE:
             translator = QTranslator()
             if translator.load(f"llmmon_{lang}", str(translations_dir())):
@@ -57,9 +48,9 @@ def set_language(lang: str) -> None:
                     "Translation for %r not found, falling back to English", lang
                 )
 
-        QLocale.setDefault(QLocale(_QLOCALE_BY_LANG[lang]))
+        locale = _QLOCALE_BY_LANG.get(lang, QLocale.Language.English)
+        QLocale.setDefault(QLocale(locale))
 
-    QSettings(SETTINGS_ORG, SETTINGS_APP).setValue(LANGUAGE_KEY, lang)
     _notify_language_change()
 
 

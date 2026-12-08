@@ -9,7 +9,14 @@
     </message>
 </context>
 <context>
-    <name>LanguageMenu</name>
+    <name>ToolBar</name>
+    <message>
+        <source>Settings</source>
+        <translation>Настройки</translation>
+    </message>
+</context>
+<context>
+    <name>SettingsPage</name>
     <message>
         <source>Language</source>
         <translation>Язык</translation>

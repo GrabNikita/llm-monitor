@@ -1,8 +1,9 @@
-from PySide6.QtCore import QEvent
-from PySide6.QtWidgets import QMainWindow, QVBoxLayout, QWidget
+from PySide6.QtCore import QEvent, Qt
+from PySide6.QtWidgets import QMainWindow, QStackedWidget, QVBoxLayout, QWidget
 
-from llmmon.language_menu import LanguageMenu
 from llmmon.resources.resources_renderer import ResourcesRenderer
+from llmmon.settings_page import SettingsPage
+from llmmon.toolbar import ToolBar
 
 
 class MainWindow(QMainWindow):
@@ -10,24 +11,29 @@ class MainWindow(QMainWindow):
         super().__init__(parent)
         self.resize(800, 600)
 
-        central = QWidget(self)
-        layout = QVBoxLayout(central)
+        self._stack = QStackedWidget(self)
 
-        self.resource_renderer = ResourcesRenderer(central)
-        layout.addWidget(self.resource_renderer)
+        self._resources_page = QWidget(self._stack)
+        resources_layout = QVBoxLayout(self._resources_page)
+        self.resource_renderer = ResourcesRenderer(self._resources_page)
+        resources_layout.addWidget(self.resource_renderer)
+        resources_layout.addStretch(1)
 
-        layout.addStretch(1)
+        self._settings_page = SettingsPage(self._stack)
 
-        self.setCentralWidget(central)
+        self._stack.addWidget(self._resources_page)
+        self._stack.addWidget(self._settings_page)
+        self.setCentralWidget(self._stack)
 
-        self.language_menu = LanguageMenu(self)
-        self.menuBar().addMenu(self.language_menu)
+        self._toolbar = ToolBar(
+            self._stack, self._settings_page, self._resources_page, self
+        )
+        self.addToolBar(Qt.ToolBarArea.TopToolBarArea, self._toolbar)
 
         self.retranslate_ui()
 
     def retranslate_ui(self):
         self.setWindowTitle(self.tr("LLM Monitor"))
-        self.language_menu.retranslate_ui()
 
     def changeEvent(self, event):
         if event.type() == QEvent.Type.LanguageChange:

@@ -1,8 +1,8 @@
-"""Тесты модуля локализации (выбор языка и хранение в QSettings)."""
+"""Тесты хранения и применения языка (настройки)."""
 
 from PySide6.QtCore import QSettings
 
-from llmmon import i18n
+from llmmon import settings_page
 
 
 def _isolate_settings(tmp_path):
@@ -17,16 +17,16 @@ def _isolate_settings(tmp_path):
 
 def test_default_language_is_english(tmp_path):
     _isolate_settings(tmp_path)
-    assert i18n.current_language() == "en"
+    assert settings_page.current_language() == "en"
 
 
 def test_language_roundtrip(tmp_path):
     _isolate_settings(tmp_path)
-    i18n.set_language("ru")
-    assert i18n.current_language() == "ru"
+    settings_page.set_language("ru")
+    assert settings_page.current_language() == "ru"
 
 
 def test_unknown_language_falls_back_to_english(tmp_path):
     _isolate_settings(tmp_path)
-    i18n.set_language("de")
-    assert i18n.current_language() == "en"
+    settings_page.set_language("de")
+    assert settings_page.current_language() == "en"

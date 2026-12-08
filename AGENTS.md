@@ -41,12 +41,14 @@ llm-monitor/
 ├─ LICENSE
 ├─ AGENTS.md
 ├─ docs/
-│  └─ plan.md
+│  ├─ plan.md
+│  └─ i18n.md
 ├─ src/llmmon/
 │  ├─ __main__.py                          # точка входа: `uv run llmmon`
-│  ├─ window.py                            # главное окно: панель ресурсов + (позже) таблица моделей
-│  ├─ language_menu.py                     # меню выбора языка (EN/RU)
-│  ├─ i18n.py                              # локализация: QTranslator + выбор языка в QSettings
+│  ├─ window.py                            # главное окно: QStackedWidget (ресурсы / настройки)
+│  ├─ toolbar.py                           # шапка окна: кнопка-шестерёнка для переключения страниц
+│  ├─ settings_page.py                     # настройки: выбор/сохранение языка (применяется сразу)
+│  ├─ i18n.py                              # локализация: применение QTranslator (переводы)
 │  ├─ translations/
 │  │  └─ llmmon_ru.ts                      # переводы (Qt Linguist; .qm компилируется lrelease)
 │  └─ resources/
@@ -56,7 +58,7 @@ llm-monitor/
 │        ├─ pynvml_resource_provider.py    # NVML (pynvml) — основной
 │        └─ nvidia_smi_resource_provider.py # fallback через nvidia-smi
 └─ tests/
-   ├─ test_i18n.py
+   ├─ test_settings.py
    ├─ test_pynvml_resource_provider.py
    └─ test_nvidia_smi_resource_provider.py
 ```
@@ -119,3 +121,7 @@ llm-monitor/
 ### Команды
 - Агент может запускать только команды на чтение, которые ничего не меняют в директории или на компьютере.
 - Агенту нельзя запускать команды, которые что-либо изменяют. Такие команды агент предлагает к запуску, а разработчик запускает их сам.
+
+## 13. Мультиязычность (i18n)
+
+Интерфейс мультиязычный: базовый язык — английский, переключается на русский на странице настроек. Детальные правила работы с переводами — в `docs/i18n.md`.
