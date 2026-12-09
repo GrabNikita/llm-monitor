@@ -55,20 +55,28 @@ llm-monitor/
 │  ├─ i18n.py                              # локализация: применение QTranslator (переводы)
 │  ├─ translations/
 │  │  └─ llmmon_ru.ts                      # переводы (Qt Linguist; .qm компилируется lrelease)
-│  └─ resources/
-│     ├─ resources_renderer.py             # панель ресурсов: опрос GPU-провайдера и вывод
+│  ├─ resources/
+│  │  ├─ resources_renderer.py             # панель ресурсов: опрос GPU-провайдера и вывод
+│  │  └─ providers/
+│  │     └─ gpu/                            # провайдеры GPU (CPU и RAM — отдельно)
+│  │        ├─ base_resource_provider.py    # интерфейс ресурс-провайдера GPU
+│  │        ├─ pynvml_resource_provider.py  # NVML (pynvml) — основной
+│  │        └─ nvidia_smi_resource_provider.py # fallback через nvidia-smi
+│  └─ models/
+│     ├─ models_renderer.py                 # список моделей: запущенные сверху, кнопка Старт/Стоп
 │     └─ providers/
-│        └─ gpu/                            # провайдеры GPU (CPU и RAM — отдельно)
-│           ├─ base_resource_provider.py    # интерфейс ресурс-провайдера GPU
-│           ├─ pynvml_resource_provider.py  # NVML (pynvml) — основной
-│           └─ nvidia_smi_resource_provider.py # fallback через nvidia-smi
+│        ├─ base.py                         # интерфейс провайдера моделей (BaseModelProvider, Model)
+│        └─ ollama.py                       # провайдер Ollama: /api/tags, /api/ps, старт/стоп
 └─ tests/
    ├─ test_settings.py
+   ├─ test_base_model_provider.py
+   ├─ test_models_renderer.py
+   ├─ test_ollama_provider.py
    ├─ test_pynvml_resource_provider.py
    └─ test_nvidia_smi_resource_provider.py
 ```
 
-Планируется добавить: `tray.py` (системный трей), `models/providers/` (Ollama, llama.cpp).
+Планируется добавить: `tray.py` (системный трей), провайдер llama.cpp (вторым источником).
 
 ## 5. Ключевые технические ограничения
 

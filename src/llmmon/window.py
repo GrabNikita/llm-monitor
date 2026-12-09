@@ -1,6 +1,7 @@
 from PySide6.QtCore import QEvent, Qt
 from PySide6.QtWidgets import QMainWindow, QStackedWidget, QVBoxLayout, QWidget
 
+from llmmon.models.models_renderer import ModelsRenderer
 from llmmon.resources.resources_renderer import ResourcesRenderer
 from llmmon.settings_page import SettingsPage
 from llmmon.toolbar import ToolBar
@@ -15,9 +16,12 @@ class MainWindow(QMainWindow):
 
         self._resources_page = QWidget(self._stack)
         resources_layout = QVBoxLayout(self._resources_page)
+
         self.resource_renderer = ResourcesRenderer(self._resources_page)
         resources_layout.addWidget(self.resource_renderer)
-        resources_layout.addStretch(1)
+
+        self.model_renderer = ModelsRenderer(self._resources_page)
+        resources_layout.addWidget(self.model_renderer, 1)
 
         self._settings_page = SettingsPage(self._stack)
 

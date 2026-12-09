@@ -44,7 +44,7 @@
    - `NvidiaSMIResourceProvider` — fallback (подпроцесс `nvidia-smi`).
    - Выбор провайдера: NVML → nvidia-smi → «—». При недоступности методы возвращают `None`, UI показывает «—».
 
-2. **Провайдеры моделей** — `list_installed()`, `list_running()`, `start()`, `stop()`, метрики на модель. Ещё не реализованы (Этап 3): Ollama, затем llama.cpp.
+2. **Провайдеры моделей** (`src/llmmon/models/providers/`) — единый интерфейс `BaseModelProvider`: `is_available()`, `get_name()`, `list_installed()`, `list_running()`, `start()`, `stop()`. Тип `Model` (имя, источник, размер/VRAM/RAM в байтах). Реализован `OllamaProvider`; llama.cpp — позже.
 
 Структура файлов — в `AGENTS.md` (раздел «Структура проекта»).
 
@@ -67,11 +67,11 @@
 - [ ] Температура GPU.
 
 ### Этап 3 — Провайдер Ollama (MVP)
-- [ ] `providers/base.py` + `providers/ollama.py`.
-- [ ] `/api/tags` (список), `/api/ps` (запущенные + VRAM/RAM), старт/стоп.
+- [x] `models/providers/base.py` — интерфейс `BaseModelProvider` + тип `Model`.
+- [x] `models/providers/ollama.py` — `/api/tags` (список), `/api/ps` (запущенные + VRAM/RAM), старт (загрузка, keep_alive по умолчанию Ollama), стоп (`ollama stop`).
 
 ### Этап 4 — Список моделей в окне (MVP)
-- [ ] Таблица: имя, источник, размер, статус, VRAM/RAM, кнопка Старт/Стоп.
+- [x] `models/models_renderer.py` — список моделей (имя, источник, размер, статус, VRAM/RAM, кнопка Старт/Стоп), запущенные сверху; подключён в `window.py`.
 
 ### Этап 5 — Показатели в трее (MVP)
 - [ ] Иконка с цифрами (RAM%, temp, число моделей) + tooltip.
@@ -102,13 +102,14 @@
   - Юнит-тесты обоих провайдеров (`tests/test_pynvml_resource_provider.py`, `tests/test_nvidia_smi_resource_provider.py`).
 - Локализация (Этап 7) реализована в коде: `i18n.py` (применение `QTranslator`), `settings_page.py` (выбор/сохранение языка в `QSettings` + UI радио-кнопками, применяется сразу), главное окно на `QStackedWidget` (`window.py`) с переключением страниц через шестерёнку из тулбара `toolbar.py`, английские логи, `llmmon_ru.ts` заполнен, правила — в `docs/i18n.md`, тест `tests/test_settings.py`. `.qm` компилируется (`pyside6-lrelease`), осталось проверить переключение вживую.
 - Добавлен скрипт `scripts/dev.sh` для подготовки и проверки: полный цикл (sync, сборка переводов, форматирование, линт, тесты), `check` — только проверка без изменений, `run` — запуск GUI.
-- Не сделано: CPU/RAM (`psutil`), температура GPU, системный трей, провайдер Ollama, список моделей, показатели в трее.
+- Этап 3 (реализован): интерфейс `src/llmmon/models/providers/base.py` (`BaseModelProvider` + `Model`) и провайдер `src/llmmon/models/providers/ollama.py` — `/api/tags` → `list_installed()`, `/api/ps` → `list_running()` (VRAM/RAM), `start` загрузкой без keep_alive (дефолт Ollama), `stop` через `ollama stop`; graceful-деградация (нет Ollama → `[]`/`False` + WARNING). Тесты `tests/test_base_model_provider.py`, `tests/test_ollama_provider.py`.
+- Этап 4 (реализован): `src/llmmon/models/models_renderer.py` — единый список моделей (имя, источник, размер, статус, VRAM/RAM, кнопка Старт/Стоп), запущенные сверху независимо от источника; опрос 1 раз/с, перерисовка только при изменении данных. Подключён в `window.py` под панелью ресурсов. Кнопки — иконки (play/stop с tooltip), во время старт/стоп — анимированный спиннер, действия выполняются в фоновом потоке (`QThreadPool`). Тест `tests/test_models_renderer.py` (мёрдж/сортировка).
+- Не сделано: CPU/RAM (`psutil`), температура GPU, системный трей, показатели в трее.
 
 ## Следующие шаги (по порядку)
 
 0. Проверить переключение EN/RU вживую (Этап 7; `.qm` собирается скриптом `scripts/dev.sh`).
 1. Доделать Этап 1: системный трей (`QSystemTrayIcon`).
 2. Доделать Этап 2: CPU/RAM через `psutil`, температура GPU.
-3. Написать провайдер Ollama (Этап 3) и окно со списком (Этап 4).
-4. Сделать трей-показатели (Этап 5) — MVP готов.
-5. Затем Этап 6 и llama.cpp.
+3. Сделать трей-показатели (Этап 5) — MVP готов.
+4. Затем Этап 6 и llama.cpp.

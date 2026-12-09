@@ -8,7 +8,7 @@
 # Использование:
 #   scripts/dev.sh            полная подготовка: sync, переводы, format, lint, test
 #   scripts/dev.sh check      только проверка без изменений: format --check, lint, test
-#   scripts/dev.sh run        запустить приложение (GUI)
+#   scripts/dev.sh run        перекомпилировать переводы и запустить приложение (GUI)
 #
 # pyside6-lupdate здесь не вызывается намеренно: он не извлекает динамические
 # tr(переменная) и затирает записи, добавленные в .ts вручную (см. docs/i18n.md).
@@ -35,7 +35,7 @@ usage() {
 Использование:
   scripts/dev.sh            полная подготовка: sync, переводы, format, lint, test
   scripts/dev.sh check      только проверка без изменений: format --check, lint, test
-  scripts/dev.sh run        запустить приложение (GUI)
+  scripts/dev.sh run        перекомпилировать переводы и запустить приложение (GUI)
 EOF
 }
 
@@ -71,6 +71,9 @@ check() {
 
 
 run() {
+  step "Компиляция переводов (pyside6-lrelease)"
+  uv run pyside6-lrelease "$TS_FILE"
+
   step "Запуск приложения (uv run llmmon)"
   uv run llmmon
 }
