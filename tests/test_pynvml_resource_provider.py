@@ -2,7 +2,7 @@ import sys
 
 import pytest
 
-from llmmon.resources.providers.pynvml_resource_provider import (
+from llmmon.resources.providers.gpu.pynvml_resource_provider import (
     PynvmlResourceProvider,
 )
 

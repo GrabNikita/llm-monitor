@@ -1,6 +1,6 @@
 import subprocess
 
-from llmmon.resources.providers.nvidia_smi_resource_provider import (
+from llmmon.resources.providers.gpu.nvidia_smi_resource_provider import (
     NvidiaSMIResourceProvider,
 )
 

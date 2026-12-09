@@ -3,11 +3,13 @@ import logging
 from PySide6.QtCore import QEvent, Qt, QTimer
 from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
-from llmmon.resources.providers.base_resource_provider import BaseResourceProvider
-from llmmon.resources.providers.nvidia_smi_resource_provider import (
+from llmmon.resources.providers.gpu.base_resource_provider import BaseResourceProvider
+from llmmon.resources.providers.gpu.nvidia_smi_resource_provider import (
     NvidiaSMIResourceProvider,
 )
-from llmmon.resources.providers.pynvml_resource_provider import PynvmlResourceProvider
+from llmmon.resources.providers.gpu.pynvml_resource_provider import (
+    PynvmlResourceProvider,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -85,7 +87,7 @@ class ResourcesRenderer(QWidget):
 
     def _provider_name_text(self) -> str:
         name = self.provider.get_name() if self.provider is not None else NO_DATA
-        return self.tr("Resource provider: {}").format(self.tr(name))
+        return self.tr("GPU resource provider: {}").format(self.tr(name))
 
     def _total_video_memory_text(self) -> str:
         if self.total_video_memory is None:

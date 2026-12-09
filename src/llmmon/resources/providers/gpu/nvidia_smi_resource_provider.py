@@ -2,7 +2,7 @@ import logging
 import re
 import subprocess
 
-from llmmon.resources.providers.base_resource_provider import BaseResourceProvider
+from llmmon.resources.providers.gpu.base_resource_provider import BaseResourceProvider
 
 logger = logging.getLogger(__name__)
 

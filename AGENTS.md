@@ -30,6 +30,8 @@ uv run ruff format .    # форматирование
 uv run pytest           # тесты
 ```
 
+Всю подготовку к разработке и проверке выполняет скрипт `scripts/dev.sh`: `scripts/dev.sh` — полный цикл (sync, сборка переводов, форматирование, линт, тесты), `scripts/dev.sh check` — только проверка без изменений, `scripts/dev.sh run` — запуск GUI.
+
 Команды, которые что-либо изменяют или запускают GUI (`uv sync`, `uv run ruff format .`, `uv run llmmon`), агент сам не выполняет — предлагает разработчику (см. раздел 12).
 
 ## 4. Структура проекта
@@ -40,6 +42,8 @@ llm-monitor/
 ├─ README.md
 ├─ LICENSE
 ├─ AGENTS.md
+├─ scripts/
+│  └─ dev.sh                              # подготовка/проверка/запуск (см. раздел 3)
 ├─ docs/
 │  ├─ plan.md
 │  └─ i18n.md
@@ -54,9 +58,10 @@ llm-monitor/
 │  └─ resources/
 │     ├─ resources_renderer.py             # панель ресурсов: опрос GPU-провайдера и вывод
 │     └─ providers/
-│        ├─ base_resource_provider.py      # интерфейс ресурс-провайдера GPU
-│        ├─ pynvml_resource_provider.py    # NVML (pynvml) — основной
-│        └─ nvidia_smi_resource_provider.py # fallback через nvidia-smi
+│        └─ gpu/                            # провайдеры GPU (CPU и RAM — отдельно)
+│           ├─ base_resource_provider.py    # интерфейс ресурс-провайдера GPU
+│           ├─ pynvml_resource_provider.py  # NVML (pynvml) — основной
+│           └─ nvidia_smi_resource_provider.py # fallback через nvidia-smi
 └─ tests/
    ├─ test_settings.py
    ├─ test_pynvml_resource_provider.py
@@ -70,7 +75,7 @@ llm-monitor/
 - **Трей на GNOME/Wayland**: AppIndicator даёт только иконку + меню. Произвольного текста и left-click события нет. Поэтому показатели рисуются на иконке (`QPainter`), полная строка — в `tooltip`, а окно открывается пунктом меню «Открыть окно».
 - Для трея нужно расширение `ubuntu-appindicators@ubuntu.com` (на машине уже установлено).
 - **GPU-доступ деградирует грациозно**: если NVML/`nvidia-smi` недоступны (например, в песочнице агента) — возвращать `None`, UI показывает «—», приложение не падает.
-- **Ресурс-провайдеры GPU** (`src/llmmon/resources/providers/`) — единый интерфейс `BaseResourceProvider`: `is_available()`, `get_name()`, `get_total_video_memory()`, `get_used_video_memory()`, `get_gpu_utilization()`. Выбор: `pynvml` → `nvidia-smi` → «—».
+- **Ресурс-провайдеры GPU** (`src/llmmon/resources/providers/gpu/`) — единый интерфейс `BaseResourceProvider`: `is_available()`, `get_name()`, `get_total_video_memory()`, `get_used_video_memory()`, `get_gpu_utilization()`. Выбор: `pynvml` → `nvidia-smi` → «—». Провайдеры CPU и RAM будут добавлены в отдельные подпапки `providers/`.
 - Каждый источник моделей — отдельный провайдер с единым интерфейсом. Первый — Ollama; llama.cpp добавить вторым.
 - Ollama API: `GET /api/tags` (установленные), `GET /api/ps` (запущенные + VRAM/RAM), запуск через keep-alive, остановка через `ollama stop` / API.
 - Подпроцессы (`nvidia-smi`, `ollama stop`) запускать без `shell=True`, передавая аргументы списком.

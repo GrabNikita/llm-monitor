@@ -33,8 +33,8 @@
         <translation>nvidia-smi</translation>
     </message>
     <message>
-        <source>Resource provider: {}</source>
-        <translation>Провайдер ресурсов: {}</translation>
+        <source>GPU resource provider: {}</source>
+        <translation>Провайдер ресурсов GPU: {}</translation>
     </message>
     <message>
         <source>Total video memory: {}</source>

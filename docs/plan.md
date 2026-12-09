@@ -38,7 +38,7 @@
 
 Два вида провайдеров с единым интерфейсом:
 
-1. **Ресурсные провайдеры GPU** (`src/llmmon/resources/providers/`) — реализованы:
+1. **Ресурсные провайдеры GPU** (`src/llmmon/resources/providers/gpu/`) — реализованы:
    - `BaseResourceProvider` — интерфейс: `is_available()`, `get_name()`, `get_total_video_memory()`, `get_used_video_memory()` (в МиБ), `get_gpu_utilization()` (в %).
    - `PynvmlResourceProvider` — основной (NVML через `pynvml`).
    - `NvidiaSMIResourceProvider` — fallback (подпроцесс `nvidia-smi`).
@@ -96,16 +96,17 @@
 - Репозиторий клонирован в `~/VSCodeProjects/llm-monitor`; remote `origin` = `git@github.com:GrabNikita/llm-monitor.git`.
 - Этап 0 завершён: `uv sync` выполнен (`.venv` с зависимостями), лишний `venv/` удалён.
 - Каркас окна (Этап 1, частично): `QApplication` + `QMainWindow` готовы (`__main__.py`, `window.py`); системный трей не сделан.
-- GPU-часть Этапа 2 реализована:
+- GPU-часть Этапа 2 реализована (файлы перенесены в `src/llmmon/resources/providers/gpu/`, чтобы отдельно добавить провайдеры CPU и RAM):
   - `BaseResourceProvider` + провайдеры `PynvmlResourceProvider` (NVML) и `NvidiaSMIResourceProvider` (fallback `nvidia-smi`).
   - `ResourcesRenderer` — панель сверху окна, строки по левому краю: имя провайдера, загрузка GPU, всего/используемая видеопамять. Опрос 3 раза/с через `QTimer`; graceful-деградация (при недоступности — «—», WARNING-лог, без падения).
   - Юнит-тесты обоих провайдеров (`tests/test_pynvml_resource_provider.py`, `tests/test_nvidia_smi_resource_provider.py`).
-- Локализация (Этап 7) реализована в коде: `i18n.py` (применение `QTranslator`), `settings_page.py` (выбор/сохранение языка в `QSettings` + UI радио-кнопками, применяется сразу), главное окно на `QStackedWidget` (`window.py`) с переключением страниц через шестерёнку из тулбара `toolbar.py`, английские логи, `llmmon_ru.ts` заполнен, правила — в `docs/i18n.md`, тест `tests/test_settings.py`. Осталось разработчику: скомпилировать `.qm` (`pyside6-lrelease`) и проверить переключение вживую.
+- Локализация (Этап 7) реализована в коде: `i18n.py` (применение `QTranslator`), `settings_page.py` (выбор/сохранение языка в `QSettings` + UI радио-кнопками, применяется сразу), главное окно на `QStackedWidget` (`window.py`) с переключением страниц через шестерёнку из тулбара `toolbar.py`, английские логи, `llmmon_ru.ts` заполнен, правила — в `docs/i18n.md`, тест `tests/test_settings.py`. `.qm` компилируется (`pyside6-lrelease`), осталось проверить переключение вживую.
+- Добавлен скрипт `scripts/dev.sh` для подготовки и проверки: полный цикл (sync, сборка переводов, форматирование, линт, тесты), `check` — только проверка без изменений, `run` — запуск GUI.
 - Не сделано: CPU/RAM (`psutil`), температура GPU, системный трей, провайдер Ollama, список моделей, показатели в трее.
 
 ## Следующие шаги (по порядку)
 
-0. Скомпилировать `.qm` и проверить переключение EN/RU вживую (Этап 7): `uv run pyside6-lrelease src/llmmon/translations/llmmon_ru.ts`.
+0. Проверить переключение EN/RU вживую (Этап 7; `.qm` собирается скриптом `scripts/dev.sh`).
 1. Доделать Этап 1: системный трей (`QSystemTrayIcon`).
 2. Доделать Этап 2: CPU/RAM через `psutil`, температура GPU.
 3. Написать провайдер Ollama (Этап 3) и окно со списком (Этап 4).
