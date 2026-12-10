@@ -6,6 +6,7 @@ import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import { Extension } from 'resource:///org/gnome/shell/extensions/extension.js';
 
 const STATUS_PATH = GLib.get_home_dir() + '/.cache/llmmon/status.json';
+const SHOW_PATH = GLib.get_home_dir() + '/.cache/llmmon/show-window';
 const REFRESH_SECONDS = 1;
 
 export default class LLMMonitorExtension extends Extension {
@@ -14,6 +15,11 @@ export default class LLMMonitorExtension extends Extension {
         this._indicator = new PanelMenu.Button(0.0, 'LLM Monitor', true);
         this._indicator.add_child(this._label);
         Main.panel.addToStatusArea('llmmon', this._indicator);
+
+        this._indicator.connect('button-press-event', () => {
+            this._requestShowWindow();
+            return Clutter.EVENT_STOP;
+        });
 
         this._refresh();
         this._timeoutId = GLib.timeout_add_seconds(
@@ -35,6 +41,14 @@ export default class LLMMonitorExtension extends Extension {
             this._indicator.destroy();
             this._indicator = null;
             this._label = null;
+        }
+    }
+
+    _requestShowWindow() {
+        try {
+            GLib.file_set_contents(SHOW_PATH, '');
+        } catch (e) {
+            // не критично: окно просто не откроется
         }
     }
 

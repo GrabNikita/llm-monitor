@@ -60,6 +60,7 @@ llm-monitor/
 │  ├─ i18n.py                              # локализация: применение QTranslator (переводы)
 │  ├─ tray.py                              # системный трей: иконка (GPU% + число моделей), меню
 │  ├─ status_exporter.py                   # пишет статус в JSON для расширения GNOME Shell
+│  ├─ window_watcher.py                    # показывает окно по запросу расширения (файл-маркер)
 │  ├─ translations/
 │  │  └─ llmmon_ru.ts                      # переводы (Qt Linguist; .qm компилируется lrelease)
 │  ├─ resources/
