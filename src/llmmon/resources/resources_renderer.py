@@ -4,12 +4,7 @@ from PySide6.QtCore import QEvent, Qt, QTimer
 from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
 from llmmon.resources.providers.gpu.base_resource_provider import BaseResourceProvider
-from llmmon.resources.providers.gpu.nvidia_smi_resource_provider import (
-    NvidiaSMIResourceProvider,
-)
-from llmmon.resources.providers.gpu.pynvml_resource_provider import (
-    PynvmlResourceProvider,
-)
+from llmmon.resources.providers.gpu.select import select_gpu_provider
 
 logger = logging.getLogger(__name__)
 
@@ -27,16 +22,7 @@ class ResourcesRenderer(QWidget):
         self._start_polling()
 
     def _select_available_provider(self) -> BaseResourceProvider | None:
-        provider = PynvmlResourceProvider()
-        if provider.is_available():
-            return provider
-
-        provider = NvidiaSMIResourceProvider()
-        if provider.is_available():
-            return provider
-
-        logger.warning("No GPU resource provider is available, resources are hidden")
-        return None
+        return select_gpu_provider()
 
     def _read_total_video_memory(self) -> int | None:
         if self.provider is None:

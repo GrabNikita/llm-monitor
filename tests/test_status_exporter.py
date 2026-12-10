@@ -1,0 +1,58 @@
+import json
+
+from llmmon.models.providers.base import Model
+from llmmon.status_exporter import collect_status, write_status
+
+
+class _FakeGpu:
+    def get_name(self):
+        return "Fake"
+
+    def get_gpu_utilization(self):
+        return 42
+
+    def get_used_video_memory(self):
+        return 1000
+
+    def get_total_video_memory(self):
+        return 8000
+
+
+class _FakeModels:
+    def __init__(self, models):
+        self._models = models
+
+    def list_running(self):
+        return self._models
+
+
+def test_collect_status_with_gpu_and_models():
+    gpu = _FakeGpu()
+    models = _FakeModels(
+        [
+            Model(name="a", source="Ollama"),
+            Model(name="b", source="Ollama"),
+        ]
+    )
+    result = collect_status(gpu, models)
+    assert result["gpu"]["utilization"] == 42
+    assert result["gpu"]["used_video_memory"] == 1000
+    assert result["gpu"]["total_video_memory"] == 8000
+    assert result["models"]["running"] == 2
+    assert result["models"]["names"] == ["a", "b"]
+
+
+def test_collect_status_without_gpu():
+    models = _FakeModels([])
+    result = collect_status(None, models)
+    assert result["gpu"]["utilization"] is None
+    assert result["gpu"]["used_video_memory"] is None
+    assert result["models"]["running"] == 0
+
+
+def test_write_status_writes_json(tmp_path):
+    path = tmp_path / "status.json"
+    write_status({"gpu": {"utilization": 1}}, path)
+    assert json.loads(path.read_text(encoding="utf-8")) == {
+        "gpu": {"utilization": 1}
+    }

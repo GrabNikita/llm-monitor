@@ -3,6 +3,8 @@ import sys
 from PySide6.QtWidgets import QApplication
 
 from llmmon import i18n, settings_page
+from llmmon.status_exporter import StatusExporter
+from llmmon.tray import TrayIcon
 from llmmon.window import MainWindow
 
 
@@ -16,6 +18,14 @@ def main():
 
     window = MainWindow()
     window.show()
+
+    tray = TrayIcon(window)
+    if tray.is_available():
+        window.enable_tray()
+    window.tray = tray  # держим ссылку, чтобы иконка не удалилась сборщиком мусора
+
+    window.status_exporter = StatusExporter(window)
+
     sys.exit(app.exec())
 
 

@@ -1,0 +1,7 @@
+{
+  "uuid": "llmmon@local",
+  "name": "LLM Monitor",
+  "description": "Shows GPU load and number of running models in the top bar",
+  "shell-version": ["45", "46", "47", "48", "49", "50"],
+  "version": 1
+}

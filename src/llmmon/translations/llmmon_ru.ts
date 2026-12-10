@@ -92,4 +92,27 @@
         <translation>ГБ</translation>
     </message>
 </context>
+<context>
+    <name>TrayIcon</name>
+    <message>
+        <source>LLM Monitor</source>
+        <translation>LLM Monitor</translation>
+    </message>
+    <message>
+        <source>Open window</source>
+        <translation>Открыть окно</translation>
+    </message>
+    <message>
+        <source>Quit</source>
+        <translation>Выход</translation>
+    </message>
+    <message>
+        <source>GPU load: {}</source>
+        <translation>Загрузка GPU: {}</translation>
+    </message>
+    <message>
+        <source>Running models: {}</source>
+        <translation>Запущено моделей: {}</translation>
+    </message>
+</context>
 </TS>

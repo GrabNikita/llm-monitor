@@ -58,7 +58,7 @@
 
 ### Этап 1 — Каркас (MVP)
 - [x] `QApplication` + `QMainWindow` (`__main__.py`, `window.py`).
-- [ ] `QSystemTrayIcon` (иконка, tooltip, меню «Открыть окно»/«Выход»).
+- [x] `QSystemTrayIcon` (`tray.py`): иконка (загрузка GPU + число моделей), tooltip, меню «Открыть окно»/«Выход».
 
 ### Этап 2 — Ресурсы компьютера (MVP)
 - [x] GPU через `pynvml` (fallback `nvidia-smi`, иначе «—»): всего/используемая видеопамять + загрузка GPU.
@@ -74,7 +74,8 @@
 - [x] `models/models_renderer.py` — список моделей (имя, источник, размер, статус, VRAM/RAM, кнопка Старт/Стоп), запущенные сверху; подключён в `window.py`.
 
 ### Этап 5 — Показатели в трее (MVP)
-- [ ] Иконка с цифрами (RAM%, temp, число моделей) + tooltip.
+- [x] Иконка с цифрами: загрузка GPU (%) + число запущенных моделей; tooltip с полной строкой.
+- [ ] RAM% и температура GPU в иконке/тултипе.
 
 ### Этап 6 — Полировка и упаковка (после MVP)
 - [ ] Уведомления о старте/стопе, настройки (интервалы, каталоги GGUF), single-instance.
@@ -95,7 +96,7 @@
 
 - Репозиторий клонирован в `~/VSCodeProjects/llm-monitor`; remote `origin` = `git@github.com:GrabNikita/llm-monitor.git`.
 - Этап 0 завершён: `uv sync` выполнен (`.venv` с зависимостями), лишний `venv/` удалён.
-- Каркас окна (Этап 1, частично): `QApplication` + `QMainWindow` готовы (`__main__.py`, `window.py`); системный трей не сделан.
+- Каркас окна (Этап 1): `QApplication` + `QMainWindow` готовы (`__main__.py`, `window.py`); системный трей реализован (`tray.py`).
 - GPU-часть Этапа 2 реализована (файлы перенесены в `src/llmmon/resources/providers/gpu/`, чтобы отдельно добавить провайдеры CPU и RAM):
   - `BaseResourceProvider` + провайдеры `PynvmlResourceProvider` (NVML) и `NvidiaSMIResourceProvider` (fallback `nvidia-smi`).
   - `ResourcesRenderer` — панель сверху окна, строки по левому краю: имя провайдера, загрузка GPU, всего/используемая видеопамять. Опрос 3 раза/с через `QTimer`; graceful-деградация (при недоступности — «—», WARNING-лог, без падения).
@@ -104,12 +105,13 @@
 - Добавлен скрипт `scripts/dev.sh` для подготовки и проверки: полный цикл (sync, сборка переводов, форматирование, линт, тесты), `check` — только проверка без изменений, `run` — запуск GUI.
 - Этап 3 (реализован): интерфейс `src/llmmon/models/providers/base.py` (`BaseModelProvider` + `Model`) и провайдер `src/llmmon/models/providers/ollama.py` — `/api/tags` → `list_installed()`, `/api/ps` → `list_running()` (VRAM/RAM), `start` загрузкой без keep_alive (дефолт Ollama), `stop` через `ollama stop`; graceful-деградация (нет Ollama → `[]`/`False` + WARNING). Тесты `tests/test_base_model_provider.py`, `tests/test_ollama_provider.py`.
 - Этап 4 (реализован): `src/llmmon/models/models_renderer.py` — единый список моделей (имя, источник, размер, статус, VRAM/RAM, кнопка Старт/Стоп), запущенные сверху независимо от источника; опрос 1 раз/с, перерисовка только при изменении данных. Подключён в `window.py` под панелью ресурсов. Кнопки — иконки (play/stop с tooltip), во время старт/стоп — анимированный спиннер, действия выполняются в фоновом потоке (`QThreadPool`). Тест `tests/test_models_renderer.py` (мёрдж/сортировка).
-- Не сделано: CPU/RAM (`psutil`), температура GPU, системный трей, показатели в трее.
+- Трей (Этап 1/5, частично): `src/llmmon/tray.py` — `QSystemTrayIcon` с иконкой (загрузка GPU % сверху, число запущенных моделей снизу), tooltip и меню «Открыть окно»/«Выход»; опрос 1 раз/2 с; закрытие окна сворачивает его в трей. Выбор GPU-провайдера вынесен в `resources/providers/gpu/select.py` (переиспользуется панелью ресурсов и треем). Тест `tests/test_gpu_provider_select.py`.
+- Расширение GNOME Shell: `src/llmmon/status_exporter.py` пишет статус (загрузка GPU, VRAM, число запущенных моделей) в `~/.cache/llmmon/status.json`; расширение `gnome-shell/llmmon@local/` читает файл и выводит текст в верхнюю панель. Тест `tests/test_status_exporter.py`.
+- Не сделано: CPU/RAM (`psutil`), температура GPU, RAM%/температура в иконке трея.
 
 ## Следующие шаги (по порядку)
 
 0. Проверить переключение EN/RU вживую (Этап 7; `.qm` собирается скриптом `scripts/dev.sh`).
-1. Доделать Этап 1: системный трей (`QSystemTrayIcon`).
-2. Доделать Этап 2: CPU/RAM через `psutil`, температура GPU.
-3. Сделать трей-показатели (Этап 5) — MVP готов.
-4. Затем Этап 6 и llama.cpp.
+1. Доделать Этап 2: CPU/RAM через `psutil`, температура GPU.
+2. Доделать Этап 5: RAM% и температура GPU в иконке трея — MVP готов.
+3. Затем Этап 6 и llama.cpp.

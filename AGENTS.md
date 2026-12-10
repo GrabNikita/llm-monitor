@@ -47,12 +47,19 @@ llm-monitor/
 ├─ docs/
 │  ├─ plan.md
 │  └─ i18n.md
+├─ gnome-shell/
+│  ├─ README.md                          # инструкция по установке расширения
+│  └─ llmmon@local/
+│     ├─ metadata.json
+│     └─ extension.js                    # расширение: текст в панели (GPU + модели)
 ├─ src/llmmon/
 │  ├─ __main__.py                          # точка входа: `uv run llmmon`
 │  ├─ window.py                            # главное окно: QStackedWidget (ресурсы / настройки)
 │  ├─ toolbar.py                           # шапка окна: кнопка-шестерёнка для переключения страниц
 │  ├─ settings_page.py                     # настройки: выбор/сохранение языка (применяется сразу)
 │  ├─ i18n.py                              # локализация: применение QTranslator (переводы)
+│  ├─ tray.py                              # системный трей: иконка (GPU% + число моделей), меню
+│  ├─ status_exporter.py                   # пишет статус в JSON для расширения GNOME Shell
 │  ├─ translations/
 │  │  └─ llmmon_ru.ts                      # переводы (Qt Linguist; .qm компилируется lrelease)
 │  ├─ resources/
@@ -60,6 +67,7 @@ llm-monitor/
 │  │  └─ providers/
 │  │     └─ gpu/                            # провайдеры GPU (CPU и RAM — отдельно)
 │  │        ├─ base_resource_provider.py    # интерфейс ресурс-провайдера GPU
+│  │        ├─ select.py                    # выбор доступного провайдера (NVML → nvidia-smi)
 │  │        ├─ pynvml_resource_provider.py  # NVML (pynvml) — основной
 │  │        └─ nvidia_smi_resource_provider.py # fallback через nvidia-smi
 │  └─ models/
@@ -69,6 +77,8 @@ llm-monitor/
 │        └─ ollama.py                       # провайдер Ollama: /api/tags, /api/ps, старт/стоп
 └─ tests/
    ├─ test_settings.py
+   ├─ test_gpu_provider_select.py
+   ├─ test_status_exporter.py
    ├─ test_base_model_provider.py
    ├─ test_models_renderer.py
    ├─ test_ollama_provider.py
@@ -76,7 +86,7 @@ llm-monitor/
    └─ test_nvidia_smi_resource_provider.py
 ```
 
-Планируется добавить: `tray.py` (системный трей), провайдер llama.cpp (вторым источником).
+Планируется добавить: провайдер llama.cpp (вторым источником).
 
 ## 5. Ключевые технические ограничения
 

@@ -10,6 +10,7 @@ from llmmon.toolbar import ToolBar
 class MainWindow(QMainWindow):
     def __init__(self, parent=None):
         super().__init__(parent)
+        self._close_to_tray = False
         self.resize(800, 600)
 
         self._stack = QStackedWidget(self)
@@ -43,3 +44,14 @@ class MainWindow(QMainWindow):
         if event.type() == QEvent.Type.LanguageChange:
             self.retranslate_ui()
         super().changeEvent(event)
+
+    def enable_tray(self):
+        # Закрытие окна сворачивает его в трей, а не завершает приложение.
+        self._close_to_tray = True
+
+    def closeEvent(self, event):
+        if self._close_to_tray:
+            event.ignore()
+            self.hide()
+            return
+        super().closeEvent(event)
