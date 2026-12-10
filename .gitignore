@@ -15,3 +15,5 @@ venv/
 # Кэши тестов и линтера
 .pytest_cache/
 .ruff_cache/
+
+.dsh-vision-router

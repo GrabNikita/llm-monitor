@@ -1,9 +1,18 @@
-"""Системный трей: иконка с загрузкой GPU и числом запущенных моделей."""
+"""Системный трей: в центре иконки — загрузка GPU, кольцом — занятость VRAM."""
 
 import logging
 
-from PySide6.QtCore import QRect, Qt, QTimer
-from PySide6.QtGui import QAction, QColor, QGuiApplication, QIcon, QPainter, QPixmap
+from PySide6.QtCore import Qt, QTimer
+from PySide6.QtGui import (
+    QAction,
+    QColor,
+    QFont,
+    QGuiApplication,
+    QIcon,
+    QPainter,
+    QPen,
+    QPixmap,
+)
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
 from llmmon.models.providers.ollama import OllamaProvider
@@ -13,13 +22,15 @@ logger = logging.getLogger(__name__)
 
 POLL_INTERVAL_MS = 2000
 
-ICON_SIZE = 64
+ICON_SIZE = 128
 
 NO_DATA = "—"
 
+_MIB_PER_GIB = 1024
+
 
 class TrayIcon(QSystemTrayIcon):
-    """Иконка в трее с показателями и меню «Открыть окно»/«Выход»."""
+    """Иконка: в центре — загрузка GPU, кольцом — занятость VRAM; детали в tooltip."""
 
     def __init__(self, window, parent=None):
         super().__init__(parent)
@@ -69,14 +80,26 @@ class TrayIcon(QSystemTrayIcon):
 
     def _refresh(self):
         try:
-            gpu = self._gpu_provider.get_gpu_utilization() if self._gpu_provider else None
+            provider = self._gpu_provider
+            gpu = provider.get_gpu_utilization() if provider else None
+            used = provider.get_used_video_memory() if provider else None
+            total = provider.get_total_video_memory() if provider else None
             running = self._model_provider.list_running()
         except Exception:
             logger.exception("Unexpected error reading tray data")
-            gpu, running = None, []
+            gpu, used, total, running = None, None, None, []
 
-        self.setIcon(self._render_icon(gpu, len(running)))
-        self.setToolTip(self._tooltip_text(gpu, len(running)))
+        vram_percent = self._video_memory_percent(used, total)
+        self.setIcon(self._render_icon(gpu, vram_percent))
+        self.setToolTip(
+            self._tooltip_text(gpu, used, total, vram_percent, len(running))
+        )
+
+    @staticmethod
+    def _video_memory_percent(used, total):
+        if used is None or total is None or total <= 0:
+            return None
+        return round(used / total * 100)
 
     def _on_color_scheme_changed(self, scheme):
         self._color_scheme = scheme
@@ -88,41 +111,68 @@ class TrayIcon(QSystemTrayIcon):
             return QColor(30, 30, 30)
         return QColor(240, 240, 240)
 
-    def _render_icon(self, gpu, running_count):
+    def _render_icon(self, gpu, vram_percent):
         pixmap = QPixmap(ICON_SIZE, ICON_SIZE)
         pixmap.fill(QColor(0, 0, 0, 0))
         painter = QPainter(pixmap)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setPen(self._text_color())
 
+        color = self._text_color()
+        track_color = QColor(color)
+        track_color.setAlpha(120)
+
+        margin = 8
+        pen_width = 12
+        rect = pixmap.rect().adjusted(margin, margin, -margin, -margin)
+
+        # Фоновая дорожка кольца (занятость VRAM).
+        painter.setPen(QPen(track_color, pen_width))
+        painter.drawEllipse(rect)
+
+        # Сегмент занятости VRAM начиная с 12 часов, по часовой стрелке.
+        if vram_percent is not None:
+            progress_pen = QPen(color, pen_width)
+            progress_pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+            painter.setPen(progress_pen)
+            span = int(-vram_percent / 100 * 360 * 16)
+            painter.drawArc(rect, 90 * 16, span)
+
+        # Крупная цифра в центре — загрузка GPU.
+        painter.setPen(color)
         font = painter.font()
-        font.setPixelSize(24)
-        font.setBold(True)
+        text = str(gpu) if gpu is not None else NO_DATA
+        if len(text) == 1:
+            font.setPixelSize(92)
+        elif len(text) == 2:
+            font.setPixelSize(76)
+        else:
+            font.setPixelSize(60)
+        font.setWeight(QFont.Weight.Medium)
         painter.setFont(font)
-
-        half = ICON_SIZE // 2
-        gpu_text = f"{gpu}%" if gpu is not None else NO_DATA
-        painter.drawText(
-            QRect(0, 0, ICON_SIZE, half),
-            Qt.AlignmentFlag.AlignCenter,
-            gpu_text,
-        )
-        painter.drawText(
-            QRect(0, half, ICON_SIZE, half),
-            Qt.AlignmentFlag.AlignCenter,
-            str(running_count),
-        )
+        painter.drawText(pixmap.rect(), Qt.AlignmentFlag.AlignCenter, text)
         painter.end()
         return QIcon(pixmap)
 
-    def _tooltip_text(self, gpu, running_count):
+    def _tooltip_text(self, gpu, used, total, percent, running_count):
         gpu_text = f"{gpu}%" if gpu is not None else NO_DATA
         return "\n".join(
             [
                 self.tr("LLM Monitor"),
                 self.tr("GPU load: {}").format(gpu_text),
+                self.tr("VRAM: {}").format(self._vram_text(used, total, percent)),
                 self.tr("Running models: {}").format(running_count),
             ]
+        )
+
+    @staticmethod
+    def _vram_text(used, total, percent):
+        if percent is None:
+            return NO_DATA
+        if used is None or total is None:
+            return f"{percent}%"
+        return (
+            f"{percent}% "
+            f"({used / _MIB_PER_GIB:.1f}/{total / _MIB_PER_GIB:.0f} GB)"
         )
 
     def _show_window(self):

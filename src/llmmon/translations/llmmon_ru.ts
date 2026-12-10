@@ -107,6 +107,10 @@
         <translation>Выход</translation>
     </message>
     <message>
+        <source>VRAM: {}</source>
+        <translation>VRAM: {}</translation>
+    </message>
+    <message>
         <source>GPU load: {}</source>
         <translation>Загрузка GPU: {}</translation>
     </message>
