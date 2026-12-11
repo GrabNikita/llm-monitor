@@ -56,3 +56,8 @@ def test_get_used_video_memory_returns_none_on_bad_output(monkeypatch):
 def test_get_gpu_utilization_parses_value(monkeypatch):
     monkeypatch.setattr(subprocess, "run", _make_run(stdout="45\n"))
     assert NvidiaSMIResourceProvider().get_gpu_utilization() == 45
+
+
+def test_get_temperature_parses_value(monkeypatch):
+    monkeypatch.setattr(subprocess, "run", _make_run(stdout="60\n"))
+    assert NvidiaSMIResourceProvider().get_temperature() == 60

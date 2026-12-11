@@ -49,6 +49,10 @@
         <translation>Загрузка GPU: {}</translation>
     </message>
     <message>
+        <source>GPU temperature: {}</source>
+        <translation>Температура GPU: {}</translation>
+    </message>
+    <message>
         <source>MB</source>
         <translation>МБ</translation>
     </message>
@@ -113,6 +117,10 @@
     <message>
         <source>GPU load: {}</source>
         <translation>Загрузка GPU: {}</translation>
+    </message>
+    <message>
+        <source>GPU temperature: {}</source>
+        <translation>Температура GPU: {}</translation>
     </message>
     <message>
         <source>Running models: {}</source>

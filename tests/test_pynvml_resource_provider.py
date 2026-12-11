@@ -27,6 +27,7 @@ class _FakeUtilization:
 
 class _FakePynvml:
     NVMLError = _NVMLError
+    NVML_TEMPERATURE_GPU = 0
 
     def __init__(
         self,
@@ -34,6 +35,7 @@ class _FakePynvml:
         total=12 * _BYTES_PER_MIB,
         used=3 * _BYTES_PER_MIB,
         gpu=50,
+        temperature=60,
         init_error=None,
         query_error=None,
     ):
@@ -41,6 +43,7 @@ class _FakePynvml:
         self.total = total
         self.used = used
         self.gpu = gpu
+        self.temperature = temperature
         self.init_error = init_error
         self.query_error = query_error
         self.handle = object()
@@ -67,6 +70,11 @@ class _FakePynvml:
         if self.query_error is not None:
             raise self.query_error
         return _FakeUtilization(self.gpu)
+
+    def nvmlDeviceGetTemperature(self, handle, sensor):
+        if self.query_error is not None:
+            raise self.query_error
+        return self.temperature
 
 
 @pytest.fixture
@@ -122,3 +130,14 @@ def test_get_gpu_utilization_returns_none_on_error(monkeypatch):
     fake = _FakePynvml(query_error=_NVMLError("read failed"))
     monkeypatch.setitem(sys.modules, "pynvml", fake)
     assert PynvmlResourceProvider().get_gpu_utilization() is None
+
+
+def test_get_temperature_returns_celsius(fake_pynvml):
+    fake_pynvml.temperature = 60
+    assert PynvmlResourceProvider().get_temperature() == 60
+
+
+def test_get_temperature_returns_none_on_error(monkeypatch):
+    fake = _FakePynvml(query_error=_NVMLError("read failed"))
+    monkeypatch.setitem(sys.modules, "pynvml", fake)
+    assert PynvmlResourceProvider().get_temperature() is None

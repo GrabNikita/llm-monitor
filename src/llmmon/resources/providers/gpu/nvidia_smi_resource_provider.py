@@ -32,6 +32,9 @@ class NvidiaSMIResourceProvider(BaseResourceProvider):
     def get_gpu_utilization(self) -> int | None:
         return self._query_gpu("utilization.gpu")
 
+    def get_temperature(self) -> int | None:
+        return self._query_gpu("temperature.gpu")
+
     def _query_gpu(self, field: str) -> int | None:
         """Возвращает целочисленное значение поля nvidia-smi или None при недоступности."""
         if not self.is_available():

@@ -21,3 +21,7 @@ class BaseResourceProvider(ABC):
     @abstractmethod
     def get_gpu_utilization(self) -> int | None:
         """Возвращает загрузку GPU в процентах (0–100) или None, если данные недоступны."""
+
+    @abstractmethod
+    def get_temperature(self) -> int | None:
+        """Возвращает температуру GPU в градусах Цельсия или None, если данные недоступны."""

@@ -64,7 +64,7 @@
 - [x] GPU через `pynvml` (fallback `nvidia-smi`, иначе «—»): всего/используемая видеопамять + загрузка GPU.
 - [x] Панель индикаторов сверху окна, обновление по таймеру (3 раза/с).
 - [ ] CPU/RAM через `psutil`.
-- [ ] Температура GPU.
+- [x] Температура GPU: провайдеры + строка «Температура GPU» в панели ресурсов.
 
 ### Этап 3 — Провайдер Ollama (MVP)
 - [x] `models/providers/base.py` — интерфейс `BaseModelProvider` + тип `Model`.
@@ -75,7 +75,8 @@
 
 ### Этап 5 — Показатели в трее (MVP)
 - [x] Иконка с цифрами: загрузка GPU (%) + число запущенных моделей; tooltip с полной строкой.
-- [ ] RAM% и температура GPU в иконке/тултипе.
+- [x] Температура GPU в tooltip и меню трея.
+- [ ] RAM% и температура GPU в иконке трея.
 
 ### Этап 6 — Полировка и упаковка (после MVP)
 - [ ] Уведомления о старте/стопе, настройки (интервалы, каталоги GGUF), single-instance.
@@ -101,17 +102,18 @@
   - `BaseResourceProvider` + провайдеры `PynvmlResourceProvider` (NVML) и `NvidiaSMIResourceProvider` (fallback `nvidia-smi`).
   - `ResourcesRenderer` — панель сверху окна, строки по левому краю: имя провайдера, загрузка GPU, всего/используемая видеопамять. Опрос 3 раза/с через `QTimer`; graceful-деградация (при недоступности — «—», WARNING-лог, без падения).
   - Юнит-тесты обоих провайдеров (`tests/test_pynvml_resource_provider.py`, `tests/test_nvidia_smi_resource_provider.py`).
+  - Температура GPU: `get_temperature()` в интерфейсе и обоих провайдерах (NVML — `nvmlDeviceGetTemperature`, `nvidia-smi` — `temperature.gpu`, иначе `None`), строка «Температура GPU: {} °C» в `ResourcesRenderer`; перевод в `llmmon_ru.ts`.
 - Локализация (Этап 7) реализована в коде: `i18n.py` (применение `QTranslator`), `settings_page.py` (выбор/сохранение языка в `QSettings` + UI радио-кнопками, применяется сразу), главное окно на `QStackedWidget` (`window.py`) с переключением страниц через шестерёнку из тулбара `toolbar.py`, английские логи, `llmmon_ru.ts` заполнен, правила — в `docs/i18n.md`, тест `tests/test_settings.py`. `.qm` компилируется (`pyside6-lrelease`), осталось проверить переключение вживую.
 - Добавлен скрипт `scripts/dev.sh` для подготовки и проверки: полный цикл (sync, сборка переводов, форматирование, линт, тесты), `check` — только проверка без изменений, `run` — запуск GUI.
 - Этап 3 (реализован): интерфейс `src/llmmon/models/providers/base.py` (`BaseModelProvider` + `Model`) и провайдер `src/llmmon/models/providers/ollama.py` — `/api/tags` → `list_installed()`, `/api/ps` → `list_running()` (VRAM/RAM), `start` загрузкой без keep_alive (дефолт Ollama), `stop` через `ollama stop`; graceful-деградация (нет Ollama → `[]`/`False` + WARNING). Тесты `tests/test_base_model_provider.py`, `tests/test_ollama_provider.py`.
 - Этап 4 (реализован): `src/llmmon/models/models_renderer.py` — единый список моделей (имя, источник, размер, статус, VRAM/RAM, кнопка Старт/Стоп), запущенные сверху независимо от источника; опрос 1 раз/с, перерисовка только при изменении данных. Подключён в `window.py` под панелью ресурсов. Кнопки — иконки (play/stop с tooltip), во время старт/стоп — анимированный спиннер, действия выполняются в фоновом потоке (`QThreadPool`). Тест `tests/test_models_renderer.py` (мёрдж/сортировка).
-- Трей (Этап 1/5, частично): `src/llmmon/tray.py` — `QSystemTrayIcon` с иконкой (в центре — загрузка GPU, кольцом по краю — занятость VRAM), полная картина в tooltip (GPU, VRAM, число запущенных моделей) и меню (расшифровка GPU load/VRAM + «Открыть окно»/«Выход»); опрос 1 раз/2 с; закрытие окна сворачивает его в трей. Выбор GPU-провайдера вынесен в `resources/providers/gpu/select.py` (переиспользуется панелью ресурсов и треем). Тест `tests/test_gpu_provider_select.py`.
+- Трей (Этап 1/5, частично): `src/llmmon/tray.py` — `QSystemTrayIcon` с иконкой (в центре — загрузка GPU, кольцом по краю — занятость VRAM), полная картина в tooltip (GPU, температура GPU, VRAM, число запущенных моделей) и меню (расшифровка GPU load/температура GPU/VRAM + «Открыть окно»/«Выход»); опрос 1 раз/2 с; закрытие окна сворачивает его в трей. Выбор GPU-провайдера вынесен в `resources/providers/gpu/select.py` (переиспользуется панелью ресурсов и треем). Тест `tests/test_gpu_provider_select.py`.
 - Расширение GNOME Shell: `src/llmmon/status_exporter.py` пишет статус (загрузка GPU, VRAM, число запущенных моделей) в `~/.cache/llmmon/status.json`; расширение `gnome-shell/llmmon@local/` читает файл и выводит текст в верхнюю панель. Клик по индикатору создаёт файл-маркер `show-window`, а `src/llmmon/window_watcher.py` показывает окно приложения. Тест `tests/test_status_exporter.py`.
-- Не сделано: CPU/RAM (`psutil`), температура GPU, RAM%/температура в иконке трея.
+- Не сделано: CPU/RAM (`psutil`), RAM% и температура GPU в иконке трея, температура в `status.json`/расширении GNOME.
 
 ## Следующие шаги (по порядку)
 
 0. Проверить переключение EN/RU вживую (Этап 7; `.qm` собирается скриптом `scripts/dev.sh`).
-1. Доделать Этап 2: CPU/RAM через `psutil`, температура GPU.
+1. Доделать Этап 2: CPU/RAM через `psutil`.
 2. Доделать Этап 5: RAM% и температура GPU в иконке трея — MVP готов.
 3. Затем Этап 6 и llama.cpp.

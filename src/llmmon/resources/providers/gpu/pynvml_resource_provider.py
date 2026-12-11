@@ -39,6 +39,27 @@ class PynvmlResourceProvider(BaseResourceProvider):
             return None
         return int(utilization.gpu)
 
+    def get_temperature(self) -> int | None:
+        temperature = self._get_temperature()
+        if temperature is None:
+            return None
+        return int(temperature)
+
+    def _get_temperature(self) -> Any:
+        if not self._ensure_initialized():
+            return None
+
+        pynvml = self._pynvml
+        handle = self._handle
+        if pynvml is None or handle is None:
+            return None
+
+        try:
+            return pynvml.nvmlDeviceGetTemperature(handle, pynvml.NVML_TEMPERATURE_GPU)
+        except pynvml.NVMLError as exc:
+            logger.warning("Error reading GPU temperature via NVML: %s", exc)
+            return None
+
     def _ensure_initialized(self) -> bool:
         """Инициализирует NVML один раз и кэширует handle первого GPU."""
         if self._handle is not None:

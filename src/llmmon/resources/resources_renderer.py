@@ -44,6 +44,12 @@ class ResourcesRenderer(QWidget):
         )
         layout.addWidget(self.gpu_utilization_label)
 
+        self.gpu_temperature_label = QLabel(self)
+        self.gpu_temperature_label.setAlignment(
+            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
+        )
+        layout.addWidget(self.gpu_temperature_label)
+
         self.used_video_memory_label = QLabel(self)
         self.used_video_memory_label.setAlignment(
             Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
@@ -96,6 +102,13 @@ class ResourcesRenderer(QWidget):
             text = f"{value} %"
         return self.tr("GPU utilization: {}").format(text)
 
+    def _gpu_temperature_text(self, value: int | None) -> str:
+        if value is None:
+            text = NO_DATA
+        else:
+            text = f"{value} °C"
+        return self.tr("GPU temperature: {}").format(text)
+
     def _start_polling(self):
         self.timer = QTimer(self)
         self.timer.setInterval(POLL_INTERVAL_MS)
@@ -107,14 +120,18 @@ class ResourcesRenderer(QWidget):
         if self.provider is None:
             used = None
             utilization = None
+            temperature = None
         else:
             try:
                 used = self.provider.get_used_video_memory()
                 utilization = self.provider.get_gpu_utilization()
+                temperature = self.provider.get_temperature()
             except Exception:
                 logger.exception("Unexpected error reading provider data")
                 used = None
                 utilization = None
+                temperature = None
 
         self.used_video_memory_label.setText(self._used_video_memory_text(used))
         self.gpu_utilization_label.setText(self._gpu_utilization_text(utilization))
+        self.gpu_temperature_label.setText(self._gpu_temperature_text(temperature))

@@ -61,6 +61,8 @@ class TrayIcon(QSystemTrayIcon):
 
         self._gpu_action = menu.addAction("")
         self._gpu_action.setEnabled(False)
+        self._temperature_action = menu.addAction("")
+        self._temperature_action.setEnabled(False)
         self._vram_action = menu.addAction("")
         self._vram_action.setEnabled(False)
 
@@ -89,21 +91,27 @@ class TrayIcon(QSystemTrayIcon):
             gpu = provider.get_gpu_utilization() if provider else None
             used = provider.get_used_video_memory() if provider else None
             total = provider.get_total_video_memory() if provider else None
+            temperature = provider.get_temperature() if provider else None
             running = self._model_provider.list_running()
         except Exception:
             logger.exception("Unexpected error reading tray data")
-            gpu, used, total, running = None, None, None, []
+            gpu, used, total, temperature, running = None, None, None, None, []
 
         vram_percent = self._video_memory_percent(used, total)
         self.setIcon(self._render_icon(gpu, vram_percent))
         self.setToolTip(
-            self._tooltip_text(gpu, used, total, vram_percent, len(running))
+            self._tooltip_text(
+                gpu, used, total, vram_percent, temperature, len(running)
+            )
         )
-        self._update_menu_texts(gpu, used, total, vram_percent)
+        self._update_menu_texts(gpu, used, total, vram_percent, temperature)
 
-    def _update_menu_texts(self, gpu, used, total, percent):
+    def _update_menu_texts(self, gpu, used, total, percent, temperature):
         gpu_text = f"{gpu}%" if gpu is not None else NO_DATA
         self._gpu_action.setText(self.tr("GPU load: {}").format(gpu_text))
+        self._temperature_action.setText(
+            self.tr("GPU temperature: {}").format(self._temperature_text(temperature))
+        )
         self._vram_action.setText(
             self.tr("VRAM: {}").format(self._vram_text(used, total, percent))
         )
@@ -120,6 +128,12 @@ class TrayIcon(QSystemTrayIcon):
         if used is None or total is None or total <= 0:
             return None
         return round(used / total * 100)
+
+    @staticmethod
+    def _temperature_text(temperature):
+        if temperature is None:
+            return NO_DATA
+        return f"{temperature} °C"
 
     def _on_color_scheme_changed(self, scheme):
         self._color_scheme = scheme
@@ -169,12 +183,15 @@ class TrayIcon(QSystemTrayIcon):
         painter.end()
         return QIcon(pixmap)
 
-    def _tooltip_text(self, gpu, used, total, percent, running_count):
+    def _tooltip_text(self, gpu, used, total, percent, temperature, running_count):
         gpu_text = f"{gpu}%" if gpu is not None else NO_DATA
         return "\n".join(
             [
                 self.tr("LLM Monitor"),
                 self.tr("GPU load: {}").format(gpu_text),
+                self.tr("GPU temperature: {}").format(
+                    self._temperature_text(temperature)
+                ),
                 self.tr("VRAM: {}").format(self._vram_text(used, total, percent)),
                 self.tr("Running models: {}").format(running_count),
             ]
