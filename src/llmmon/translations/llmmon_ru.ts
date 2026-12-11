@@ -118,5 +118,28 @@
         <source>Running models: {}</source>
         <translation>Запущено моделей: {}</translation>
     </message>
+    <message>
+        <source>GB</source>
+        <translation>ГБ</translation>
+    </message>
+</context>
+<context>
+    <name>StatusExporter</name>
+    <message>
+        <source>GPU {} · {} · {}</source>
+        <translation>GPU {} · {} · {}</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n model(s)</source>
+        <translation>
+            <numerusform>%n модель</numerusform>
+            <numerusform>%n модели</numerusform>
+            <numerusform>%n моделей</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>GB</source>
+        <translation>ГБ</translation>
+    </message>
 </context>
 </TS>

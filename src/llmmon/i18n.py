@@ -37,16 +37,14 @@ def apply_language(lang: str) -> None:
             app.removeTranslator(_translator)
             _translator = None
 
-        # Английский — базовый язык (строки в коде), .qm нужен только для остальных.
-        if lang != DEFAULT_LANGUAGE:
-            translator = QTranslator()
-            if translator.load(f"llmmon_{lang}", str(translations_dir())):
-                app.installTranslator(translator)
-                _translator = translator
-            else:
-                logger.warning(
-                    "Translation for %r not found, falling back to English", lang
-                )
+        translator = QTranslator()
+        if translator.load(f"llmmon_{lang}", str(translations_dir())):
+            app.installTranslator(translator)
+            _translator = translator
+        elif lang != DEFAULT_LANGUAGE:
+            logger.warning(
+                "Translation for %r not found, falling back to English", lang
+            )
 
         locale = _QLOCALE_BY_LANG.get(lang, QLocale.Language.English)
         QLocale.setDefault(QLocale(locale))

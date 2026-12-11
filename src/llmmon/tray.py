@@ -59,15 +59,20 @@ class TrayIcon(QSystemTrayIcon):
     def _build_menu(self):
         menu = QMenu()
 
-        open_action = QAction(self.tr("Open window"), self)
-        open_action.triggered.connect(self._show_window)
-        menu.addAction(open_action)
+        self._gpu_action = menu.addAction("")
+        self._gpu_action.setEnabled(False)
+        self._vram_action = menu.addAction("")
+        self._vram_action.setEnabled(False)
 
         menu.addSeparator()
 
-        quit_action = QAction(self.tr("Quit"), self)
-        quit_action.triggered.connect(self._quit)
-        menu.addAction(quit_action)
+        self._open_action = QAction(self.tr("Open window"), self)
+        self._open_action.triggered.connect(self._show_window)
+        menu.addAction(self._open_action)
+
+        self._quit_action = QAction(self.tr("Quit"), self)
+        self._quit_action.triggered.connect(self._quit)
+        menu.addAction(self._quit_action)
 
         self._menu = menu  # держим ссылку, чтобы меню не удалилось сборщиком мусора
         self.setContextMenu(menu)
@@ -94,6 +99,21 @@ class TrayIcon(QSystemTrayIcon):
         self.setToolTip(
             self._tooltip_text(gpu, used, total, vram_percent, len(running))
         )
+        self._update_menu_texts(gpu, used, total, vram_percent)
+
+    def _update_menu_texts(self, gpu, used, total, percent):
+        gpu_text = f"{gpu}%" if gpu is not None else NO_DATA
+        self._gpu_action.setText(self.tr("GPU load: {}").format(gpu_text))
+        self._vram_action.setText(
+            self.tr("VRAM: {}").format(self._vram_text(used, total, percent))
+        )
+        # QAction не получает LanguageChange, поэтому переводим тексты кнопок тут.
+        open_text = self.tr("Open window")
+        if self._open_action.text() != open_text:
+            self._open_action.setText(open_text)
+        quit_text = self.tr("Quit")
+        if self._quit_action.text() != quit_text:
+            self._quit_action.setText(quit_text)
 
     @staticmethod
     def _video_memory_percent(used, total):
@@ -106,7 +126,6 @@ class TrayIcon(QSystemTrayIcon):
         self._refresh()
 
     def _text_color(self):
-        # Светлая схема → тёмный текст, тёмная → светлый (как у системных иконок).
         if self._color_scheme == Qt.ColorScheme.Light:
             return QColor(30, 30, 30)
         return QColor(240, 240, 240)
@@ -125,11 +144,9 @@ class TrayIcon(QSystemTrayIcon):
         pen_width = 12
         rect = pixmap.rect().adjusted(margin, margin, -margin, -margin)
 
-        # Фоновая дорожка кольца (занятость VRAM).
         painter.setPen(QPen(track_color, pen_width))
         painter.drawEllipse(rect)
 
-        # Сегмент занятости VRAM начиная с 12 часов, по часовой стрелке.
         if vram_percent is not None:
             progress_pen = QPen(color, pen_width)
             progress_pen.setCapStyle(Qt.PenCapStyle.RoundCap)
@@ -137,7 +154,6 @@ class TrayIcon(QSystemTrayIcon):
             span = int(-vram_percent / 100 * 360 * 16)
             painter.drawArc(rect, 90 * 16, span)
 
-        # Крупная цифра в центре — загрузка GPU.
         painter.setPen(color)
         font = painter.font()
         text = str(gpu) if gpu is not None else NO_DATA
@@ -164,15 +180,14 @@ class TrayIcon(QSystemTrayIcon):
             ]
         )
 
-    @staticmethod
-    def _vram_text(used, total, percent):
+    def _vram_text(self, used, total, percent):
         if percent is None:
             return NO_DATA
         if used is None or total is None:
             return f"{percent}%"
         return (
             f"{percent}% "
-            f"({used / _MIB_PER_GIB:.1f}/{total / _MIB_PER_GIB:.0f} GB)"
+            f"({used / _MIB_PER_GIB:.1f}/{total / _MIB_PER_GIB:.0f} {self.tr('GB')})"
         )
 
     def _show_window(self):

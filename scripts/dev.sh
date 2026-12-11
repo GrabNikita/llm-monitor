@@ -20,11 +20,19 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
-TS_FILE="src/llmmon/translations/llmmon_ru.ts"
+TRANSLATIONS_DIR="src/llmmon/translations"
 
 
 step() {
   printf '\n\033[1;34m==> %s\033[0m\n' "$*"
+}
+
+
+compile_translations() {
+  step "Компиляция переводов (pyside6-lrelease)"
+  for ts in "$TRANSLATIONS_DIR"/*.ts; do
+    uv run pyside6-lrelease "$ts"
+  done
 }
 
 
@@ -44,8 +52,7 @@ setup() {
   step "Установка зависимостей (uv sync)"
   uv sync
 
-  step "Компиляция переводов (pyside6-lrelease)"
-  uv run pyside6-lrelease "$TS_FILE"
+  compile_translations
 
   step "Форматирование (ruff format)"
   uv run ruff format .
@@ -71,8 +78,7 @@ check() {
 
 
 run() {
-  step "Компиляция переводов (pyside6-lrelease)"
-  uv run pyside6-lrelease "$TS_FILE"
+  compile_translations
 
   step "Запуск приложения (uv run llmmon)"
   uv run llmmon

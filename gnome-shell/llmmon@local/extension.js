@@ -60,7 +60,8 @@ export default class LLMMonitorExtension extends Extension {
                 const json = typeof contents === 'string'
                     ? contents
                     : new TextDecoder('utf-8').decode(contents);
-                text = this._format(JSON.parse(json));
+                const data = JSON.parse(json);
+                text = data.display || '—';
             }
         } catch (e) {
             // статус ещё не записан или файл повреждён
@@ -68,26 +69,5 @@ export default class LLMMonitorExtension extends Extension {
         if (this._label) {
             this._label.text = text;
         }
-    }
-
-    _format(data) {
-        const gpu = data.gpu || {};
-        const models = data.models || {};
-
-        const util = gpu.utilization != null ? `${gpu.utilization}%` : '—';
-        const vram = this._formatVram(gpu);
-        const count = models.running != null ? models.running : 0;
-        const modelsText = `${count} ${count === 1 ? 'model' : 'models'}`;
-
-        return `GPU ${util} · ${vram} · ${modelsText}`;
-    }
-
-    _formatVram(gpu) {
-        if (gpu.used_video_memory == null || gpu.total_video_memory == null) {
-            return '—';
-        }
-        const used = (gpu.used_video_memory / 1024).toFixed(1);
-        const total = (gpu.total_video_memory / 1024).toFixed(0);
-        return `${used}/${total} GB`;
     }
 }

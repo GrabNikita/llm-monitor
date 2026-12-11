@@ -42,6 +42,16 @@ def test_collect_status_with_gpu_and_models():
     assert result["models"]["names"] == ["a", "b"]
 
 
+def test_collect_status_includes_display():
+    result = collect_status(
+        _FakeGpu(),
+        _FakeModels(
+            [Model(name="a", source="Ollama"), Model(name="b", source="Ollama")]
+        ),
+    )
+    assert result["display"] == "GPU 42% · 1.0/8 GB · 2 model(s)"
+
+
 def test_collect_status_without_gpu():
     models = _FakeModels([])
     result = collect_status(None, models)

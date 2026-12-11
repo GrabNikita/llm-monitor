@@ -43,6 +43,7 @@ llm-monitor/
 ├─ LICENSE
 ├─ AGENTS.md
 ├─ scripts/
+│  ├─ debug-extension.sh                  # диагностика расширения GNOME Shell (info + журнал)
 │  └─ dev.sh                              # подготовка/проверка/запуск (см. раздел 3)
 ├─ docs/
 │  ├─ plan.md
@@ -62,6 +63,7 @@ llm-monitor/
 │  ├─ status_exporter.py                   # пишет статус в JSON для расширения GNOME Shell
 │  ├─ window_watcher.py                    # показывает окно по запросу расширения (файл-маркер)
 │  ├─ translations/
+│  │  ├─ llmmon_en.ts                      # английские формы множественного числа (%n)
 │  │  └─ llmmon_ru.ts                      # переводы (Qt Linguist; .qm компилируется lrelease)
 │  ├─ resources/
 │  │  ├─ resources_renderer.py             # панель ресурсов: опрос GPU-провайдера и вывод

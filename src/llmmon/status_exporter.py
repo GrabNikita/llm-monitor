@@ -5,7 +5,7 @@ import logging
 import os
 from pathlib import Path
 
-from PySide6.QtCore import QObject, QTimer
+from PySide6.QtCore import QCoreApplication, QObject, QTimer
 
 from llmmon.models.providers.ollama import OllamaProvider
 from llmmon.resources.providers.gpu.select import select_gpu_provider
@@ -15,6 +15,30 @@ logger = logging.getLogger(__name__)
 POLL_INTERVAL_MS = 1000
 
 STATUS_PATH = Path.home() / ".cache" / "llmmon" / "status.json"
+
+NO_DATA = "—"
+_MIB_PER_GIB = 1024
+
+
+def _tr(text: str) -> str:
+    return QCoreApplication.translate("StatusExporter", text)
+
+
+def _format_display(gpu: dict, running_count: int) -> str:
+    utilization = gpu.get("utilization")
+    util = f"{utilization}%" if utilization is not None else NO_DATA
+
+    used = gpu.get("used_video_memory")
+    total = gpu.get("total_video_memory")
+    if used is None or total is None:
+        vram = NO_DATA
+    else:
+        vram = f"{used / _MIB_PER_GIB:.1f}/{total / _MIB_PER_GIB:.0f} {_tr('GB')}"
+
+    models = QCoreApplication.translate(
+        "StatusExporter", "%n model(s)", "", running_count
+    )
+    return _tr("GPU {} · {} · {}").format(util, vram, models)
 
 
 def collect_status(gpu_provider, model_provider) -> dict:
@@ -41,6 +65,7 @@ def collect_status(gpu_provider, model_provider) -> dict:
             "running": len(running),
             "names": [m.name for m in running],
         },
+        "display": _format_display(gpu, len(running)),
     }
 
 
