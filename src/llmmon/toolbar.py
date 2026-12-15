@@ -21,9 +21,7 @@ class ToolBar(QToolBar):
 
     def _build(self):
         spacer = QWidget(self)
-        spacer.setSizePolicy(
-            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
-        )
+        spacer.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         self.addWidget(spacer)
 
         self.settings_action = QAction(self)

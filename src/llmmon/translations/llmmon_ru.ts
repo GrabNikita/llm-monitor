@@ -64,6 +64,10 @@
         <translation>Ollama</translation>
     </message>
     <message>
+        <source>llama.cpp</source>
+        <translation>llama.cpp</translation>
+    </message>
+    <message>
         <source>Local models</source>
         <translation>Локальные модели</translation>
     </message>
@@ -90,6 +94,10 @@
     <message>
         <source>Stop</source>
         <translation>Стоп</translation>
+    </message>
+    <message>
+        <source>llama.cpp is in single-model mode; start/stop is unavailable</source>
+        <translation>llama.cpp работает в single-model режиме; старт/стоп недоступен</translation>
     </message>
     <message>
         <source>GB</source>

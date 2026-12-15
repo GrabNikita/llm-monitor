@@ -40,3 +40,20 @@ def test_merge_running_model_without_installed_size():
     assert ModelsRenderer._merge(installed, running) == [
         (Model(name="a", source="Ollama", vram=60, ram=40), True)
     ]
+
+
+def test_merge_preserves_uncontrollable_flag():
+    installed = [Model(name="a", source="llama.cpp", size=100, can_control=False)]
+    running = [Model(name="a", source="llama.cpp", vram=60, can_control=False)]
+    assert ModelsRenderer._merge(installed, running) == [
+        (
+            Model(
+                name="a",
+                source="llama.cpp",
+                size=100,
+                vram=60,
+                can_control=False,
+            ),
+            True,
+        )
+    ]

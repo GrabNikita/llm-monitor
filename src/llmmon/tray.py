@@ -15,7 +15,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
-from llmmon.models.providers.ollama import OllamaProvider
+from llmmon.models.providers.registry import ModelProviderRegistry
 from llmmon.resources.providers.gpu.select import select_gpu_provider
 
 logger = logging.getLogger(__name__)
@@ -45,7 +45,7 @@ class TrayIcon(QSystemTrayIcon):
         )
 
         self._gpu_provider = select_gpu_provider()
-        self._model_provider = OllamaProvider()
+        self._model_provider = ModelProviderRegistry()
 
         self._build_menu()
         self._start_polling()

@@ -1,3 +1,4 @@
+import logging
 import subprocess
 
 import httpx
@@ -112,6 +113,25 @@ def test_list_running_returns_empty_on_error(provider):
     p, fake = provider
     fake.error = httpx.ConnectError("connection refused")
     assert p.list_running() == []
+
+
+def test_unavailable_warning_logged_once_until_recovery(provider, caplog):
+    p, fake = provider
+    fake.error = httpx.ConnectError("connection refused")
+    with caplog.at_level(logging.WARNING):
+        p.list_installed()
+        p.list_installed()
+        assert len(caplog.records) == 1
+
+        fake.error = None
+        fake.responses["/api/tags"] = {"models": []}
+        p.list_installed()
+
+        caplog.clear()
+        fake.error = httpx.ConnectError("connection refused")
+        p.list_installed()
+        p.list_installed()
+        assert len(caplog.records) == 1
 
 
 def test_start_posts_generate(provider):

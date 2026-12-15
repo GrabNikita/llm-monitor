@@ -23,7 +23,7 @@ from PySide6.QtWidgets import (
 )
 
 from llmmon.models.providers.base import Model
-from llmmon.models.providers.ollama import OllamaProvider
+from llmmon.models.providers.registry import ModelProviderRegistry
 
 logger = logging.getLogger(__name__)
 
@@ -37,6 +37,11 @@ _BYTES_PER_GIB = 1024**3
 
 _PLAY_ICON_NAMES = ("media-playback-start",)
 _STOP_ICON_NAMES = ("media-playback-stop", "process-stop")
+_LOCK_ICON_NAMES = (
+    "changes-prevent-symbolic",
+    "changes-prevent",
+    "system-lock-screen",
+)
 
 
 def _theme_icon(names, glyph, size=20):
@@ -77,38 +82,40 @@ def _spinner_icon(angle, size=20):
 
 
 class _ModelActionSignals(QObject):
-    done = Signal(str, bool)
+    done = Signal(str, str, bool)
 
 
 class _ModelActionRunnable(QRunnable):
     """Выполняет start/stop модели в фоновом потоке и сигналит о завершении."""
 
-    def __init__(self, method, name):
+    def __init__(self, action, source, name):
         super().__init__()
-        self._method = method
+        self._action = action
+        self._source = source
         self._name = name
         self.signals = _ModelActionSignals()
 
     def run(self):
         try:
-            ok = bool(self._method(self._name))
+            ok = bool(self._action())
         except Exception:
             logger.exception("Unexpected error during model action")
             ok = False
-        self.signals.done.emit(self._name, ok)
+        self.signals.done.emit(self._source, self._name, ok)
 
 
 class ModelsRenderer(QWidget):
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, registry=None):
         super().__init__(parent)
-        self.provider = OllamaProvider()
+        self.registry = registry if registry is not None else ModelProviderRegistry()
         self._last_models: list[tuple[Model, bool]] | None = None
-        self._pending: set[str] = set()
-        self._pending_buttons: dict[str, QPushButton] = {}
-        self._runnables: dict[str, _ModelActionRunnable] = {}
+        self._pending: set[tuple[str, str]] = set()
+        self._pending_buttons: dict[tuple[str, str], QPushButton] = {}
+        self._runnables: dict[tuple[str, str], _ModelActionRunnable] = {}
         self._spinner_angle = 0
         self._play_icon = _theme_icon(_PLAY_ICON_NAMES, "▶")
         self._stop_icon = _theme_icon(_STOP_ICON_NAMES, "■")
+        self._lock_icon = _theme_icon(_LOCK_ICON_NAMES, "🔒")
         self.init_ui()
         self._start_polling()
         self._start_spinner()
@@ -160,8 +167,8 @@ class ModelsRenderer(QWidget):
 
     def _refresh(self):
         try:
-            installed = self.provider.list_installed()
-            running = self.provider.list_running()
+            installed = self.registry.list_installed()
+            running = self.registry.list_running()
         except Exception:
             logger.exception("Unexpected error reading models")
             installed, running = [], []
@@ -182,12 +189,16 @@ class ModelsRenderer(QWidget):
         for model in running:
             installed_model = installed_by_key.get((model.source, model.name))
             size = installed_model.size if installed_model is not None else None
+            can_control = model.can_control and (
+                installed_model.can_control if installed_model is not None else True
+            )
             enriched = Model(
                 name=model.name,
                 source=model.source,
                 size=size,
                 vram=model.vram,
                 ram=model.ram,
+                can_control=can_control,
             )
             merged.append((enriched, True))
 
@@ -223,34 +234,48 @@ class ModelsRenderer(QWidget):
         )
         resources_label = QLabel(self._resources_text(model, running), row)
 
-        button = self._make_button(model, running, row)
+        control = self._make_control(model, running, row)
 
         layout.addWidget(name_label, 1)
         layout.addWidget(source_label)
         layout.addWidget(size_label)
         layout.addWidget(status_label)
         layout.addWidget(resources_label)
-        layout.addWidget(button)
+        layout.addWidget(control)
         return row
 
-    def _make_button(self, model, running, parent):
+    def _make_control(self, model, running, parent):
+        if not model.can_control:
+            lock = QLabel(parent)
+            lock.setPixmap(self._lock_icon.pixmap(20, 20))
+            lock.setToolTip(
+                self.tr("llama.cpp is in single-model mode; start/stop is unavailable")
+            )
+            lock.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            return lock
+
         button = QPushButton(parent)
-        if model.name in self._pending:
+        key = self._key(model)
+        if key in self._pending:
             button.setIcon(_spinner_icon(self._spinner_angle))
             button.setToolTip(self.tr("Loading…"))
             button.setEnabled(False)
-            self._pending_buttons[model.name] = button
+            self._pending_buttons[key] = button
         elif running:
             button.setIcon(self._stop_icon)
             button.setToolTip(self.tr("Stop"))
             button.clicked.connect(
-                lambda checked=False, n=model.name: self._stop_model(n)
+                lambda checked=False, s=model.source, n=model.name: self._stop_model(
+                    s, n
+                )
             )
         else:
             button.setIcon(self._play_icon)
             button.setToolTip(self.tr("Start"))
             button.clicked.connect(
-                lambda checked=False, n=model.name: self._start_model(n)
+                lambda checked=False, s=model.source, n=model.name: self._start_model(
+                    s, n
+                )
             )
         return button
 
@@ -266,30 +291,36 @@ class ModelsRenderer(QWidget):
             return NO_DATA
         return f"{value / _BYTES_PER_GIB:.1f} {self.tr('GB')}"
 
-    def _start_model(self, name):
-        self._run_model_action(self.provider.start, name)
+    def _start_model(self, source, name):
+        self._run_model_action(lambda: self.registry.start(source, name), source, name)
 
-    def _stop_model(self, name):
-        self._run_model_action(self.provider.stop, name)
+    def _stop_model(self, source, name):
+        self._run_model_action(lambda: self.registry.stop(source, name), source, name)
 
-    def _run_model_action(self, method, name):
-        if name in self._pending:
+    def _run_model_action(self, action, source, name):
+        key = (source, name)
+        if key in self._pending:
             return
-        self._pending.add(name)
+        self._pending.add(key)
         self.spinner_timer.start()
         if self._last_models is not None:
             self._rebuild(self._last_models)
 
-        runnable = _ModelActionRunnable(method, name)
+        runnable = _ModelActionRunnable(action, source, name)
         runnable.signals.done.connect(self._on_action_done)
-        self._runnables[name] = runnable
+        self._runnables[key] = runnable
         QThreadPool.globalInstance().start(runnable)
 
-    def _on_action_done(self, name, ok):
-        self._runnables.pop(name, None)
-        self._pending.discard(name)
+    def _on_action_done(self, source, name, ok):
+        key = (source, name)
+        self._runnables.pop(key, None)
+        self._pending.discard(key)
         if not self._pending:
             self.spinner_timer.stop()
         # Перерисовать кнопку из состояния загрузки в итоговое.
         self._last_models = None
         self._refresh()
+
+    @staticmethod
+    def _key(model):
+        return (model.source, model.name)

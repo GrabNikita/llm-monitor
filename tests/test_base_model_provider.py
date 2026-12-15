@@ -19,6 +19,7 @@ def test_model_metrics_default_to_none():
     assert model.size is None
     assert model.vram is None
     assert model.ram is None
+    assert model.can_control is True
 
 
 def test_model_fields_and_equality():

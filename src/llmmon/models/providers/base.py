@@ -13,6 +13,7 @@ class Model:
     size: int | None = None  # размер на диске, байты
     vram: int | None = None  # занятая видеопамять, байты
     ram: int | None = None  # занятая RAM, байты
+    can_control: bool = True  # можно ли запускать/останавливать модель
 
 
 class BaseModelProvider(ABC):

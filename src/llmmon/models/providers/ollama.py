@@ -12,6 +12,7 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_BASE_URL = "http://127.0.0.1:11434"
 
+
 class OllamaProvider(BaseModelProvider):
     """Источник моделей Ollama: /api/tags — установленные, /api/ps — запущенные."""
 
@@ -19,14 +20,16 @@ class OllamaProvider(BaseModelProvider):
         self._base_url = base_url.rstrip("/")
         self._timeout = timeout
         self._client: httpx.Client | None = None
+        self._unavailable_logged = False
 
     def is_available(self) -> bool:
         try:
             response = self._get_client().get("/api/tags")
             response.raise_for_status()
+            self._mark_available()
             return True
         except httpx.HTTPError as exc:
-            logger.warning("Ollama is unavailable: %s", exc)
+            self._warn_unavailable("Ollama is unavailable: %s", exc)
             return False
 
     def get_name(self) -> str:
@@ -76,6 +79,7 @@ class OllamaProvider(BaseModelProvider):
                     json={"model": name, "stream": False},
                 )
                 response.raise_for_status()
+            self._mark_available()
             return True
         except httpx.HTTPStatusError as exc:
             logger.warning(
@@ -115,10 +119,22 @@ class OllamaProvider(BaseModelProvider):
         try:
             response = self._get_client().get(path)
             response.raise_for_status()
-            return response.json()
-        except httpx.HTTPError as exc:
-            logger.warning("Error querying Ollama %s: %s", path, exc)
+            payload = response.json()
+        except (httpx.HTTPError, ValueError) as exc:
+            self._warn_unavailable("Error querying Ollama %s: %s", path, exc)
             return None
+        self._mark_available()
+        return payload
+
+    def _mark_available(self):
+        self._unavailable_logged = False
+
+    def _warn_unavailable(self, message, *args):
+        # Опрос идёт несколько раз в секунду: одна строка на период недоступности.
+        if self._unavailable_logged:
+            return
+        logger.warning(message, *args)
+        self._unavailable_logged = True
 
     @staticmethod
     def _compute_ram(size: int | None, vram: int | None) -> int | None:

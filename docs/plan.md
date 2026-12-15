@@ -44,7 +44,7 @@
    - `NvidiaSMIResourceProvider` — fallback (подпроцесс `nvidia-smi`).
    - Выбор провайдера: NVML → nvidia-smi → «—». При недоступности методы возвращают `None`, UI показывает «—».
 
-2. **Провайдеры моделей** (`src/llmmon/models/providers/`) — единый интерфейс `BaseModelProvider`: `is_available()`, `get_name()`, `list_installed()`, `list_running()`, `start()`, `stop()`. Тип `Model` (имя, источник, размер/VRAM/RAM в байтах). Реализован `OllamaProvider`; llama.cpp — позже.
+2. **Провайдеры моделей** (`src/llmmon/models/providers/`) — единый интерфейс `BaseModelProvider`: `is_available()`, `get_name()`, `list_installed()`, `list_running()`, `start()`, `stop()`. Тип `Model` (имя, источник, размер/VRAM/RAM в байтах, признак `can_control`). Реализованы `OllamaProvider` и `LlamaCppProvider` (HTTP API `llama-server` в router mode: `/models`, `/models/load`, `/models/unload`; по умолчанию `http://127.0.0.1:9931`). `ModelProviderRegistry` объединяет провайдеры для списка моделей, трея и экспорта статуса.
 
 Структура файлов — в `AGENTS.md` (раздел «Структура проекта»).
 
@@ -81,7 +81,7 @@
 ### Этап 6 — Полировка и упаковка (после MVP)
 - [ ] Уведомления о старте/стопе, настройки (интервалы, каталоги GGUF), single-instance.
 - [ ] (опц.) PyInstaller-бинарь + `.desktop` + автозапуск.
-- [ ] Второй провайдер: llama.cpp.
+- [x] Второй провайдер: llama.cpp (router mode, список/старт/стоп через HTTP API).
 
 ### Этап 7 — Локализация (i18n)
 - [x] `i18n.py` — применение `QTranslator` + рассылка `QEvent.LanguageChange`; `settings_page.py` — выбор/сохранение языка в `QSettings` (дефолт `en`).
@@ -109,11 +109,13 @@
 - Этап 4 (реализован): `src/llmmon/models/models_renderer.py` — единый список моделей (имя, источник, размер, статус, VRAM/RAM, кнопка Старт/Стоп), запущенные сверху независимо от источника; опрос 1 раз/с, перерисовка только при изменении данных. Подключён в `window.py` под панелью ресурсов. Кнопки — иконки (play/stop с tooltip), во время старт/стоп — анимированный спиннер, действия выполняются в фоновом потоке (`QThreadPool`). Тест `tests/test_models_renderer.py` (мёрдж/сортировка).
 - Трей (Этап 1/5, частично): `src/llmmon/tray.py` — `QSystemTrayIcon` с иконкой (в центре — загрузка GPU, кольцом по краю — занятость VRAM), полная картина в tooltip (GPU, температура GPU, VRAM, число запущенных моделей) и меню (расшифровка GPU load/температура GPU/VRAM + «Открыть окно»/«Выход»); опрос 1 раз/2 с; закрытие окна сворачивает его в трей. Выбор GPU-провайдера вынесен в `resources/providers/gpu/select.py` (переиспользуется панелью ресурсов и треем). Тест `tests/test_gpu_provider_select.py`.
 - Расширение GNOME Shell: `src/llmmon/status_exporter.py` пишет статус (загрузка GPU, VRAM, число запущенных моделей) в `~/.cache/llmmon/status.json`; расширение `gnome-shell/llmmon@local/` читает файл и выводит текст в верхнюю панель. Клик по индикатору создаёт файл-маркер `show-window`, а `src/llmmon/window_watcher.py` показывает окно приложения. Тест `tests/test_status_exporter.py`.
-- Не сделано: CPU/RAM (`psutil`), RAM% и температура GPU в иконке трея, температура в `status.json`/расширении GNOME.
+- Провайдер llama.cpp: `src/llmmon/models/providers/llama_cpp.py` — работа с `llama-server` в router mode: `GET /models` (установленные + статусы), `POST /models/load` и `POST /models/unload?wait=1` (старт/стоп); `source` — `llama.cpp`. При недоступности сервера — `[]`/`False` и WARNING-лог. `is_available()` проверяет `/models`. Размер модели берётся из `meta.size` (fallback — `path`), VRAM/RAM — из `memory.effective`, если сервер их отдаёт. Ответ 503 во время загрузки модели считается временной недоступностью; предупреждения при недоступности (и у Ollama тоже) пишутся один раз за период и сбрасываются после восстановления. Single-model llama-server (модель задана через `-m`/`-hf`) определяется по ответу без статусов и показывается как запущенная модель, но старт/стоп для него недоступны: в списке вместо кнопки выводится иконка замка с подсказкой про single-model режим. Тесты `tests/test_llama_cpp_provider.py`.
+- Несколько источников моделей: `src/llmmon/models/providers/registry.py` — `ModelProviderRegistry` объединяет Ollama и llama.cpp для `ModelsRenderer`, трея и `status_exporter`; старт/стоп маршрутизируется по источнику, ошибка одного провайдера не ломает остальные. `ModelsRenderer` хранит состояние кнопок по паре (источник, имя), чтобы одинаковые имена из разных источников не конфликтовали. Тесты `tests/test_model_provider_registry.py`.
+- Не сделано: CPU/RAM (`psutil`), RAM% и температура GPU в иконке трея, температура в `status.json`/расширении GNOME; настройка адреса llama-server в UI.
 
 ## Следующие шаги (по порядку)
 
 0. Проверить переключение EN/RU вживую (Этап 7; `.qm` собирается скриптом `scripts/dev.sh`).
 1. Доделать Этап 2: CPU/RAM через `psutil`.
 2. Доделать Этап 5: RAM% и температура GPU в иконке трея — MVP готов.
-3. Затем Этап 6 и llama.cpp.
+3. Затем Этап 6 (llama.cpp уже реализован).

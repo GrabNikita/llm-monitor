@@ -17,7 +17,7 @@ class NvidiaSMIResourceProvider(BaseResourceProvider):
                 check=True,
             )
             return True
-        except (subprocess.CalledProcessError, OSError):
+        except subprocess.CalledProcessError, OSError:
             return False
 
     def get_name(self) -> str:

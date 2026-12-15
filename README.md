@@ -42,6 +42,18 @@ models struggled.
 - NVIDIA GPU — optional; when `pynvml`/`nvidia-smi` are unavailable, GPU metrics are
   shown as «—» and the app does not crash.
 - Ollama — optional (the first supported model source).
+- llama.cpp — optional (the second supported source). The provider talks to
+  `llama-server` in router mode (default `http://127.0.0.1:9931`), for example:
+
+  ```bash
+  llama-server --models-dir ~/models
+  ```
+
+  Start/stop is available only in router mode. A single-model server (started with
+  `-m`/`-hf`) is still detected and shown as running, but cannot be controlled: the
+  Start/Stop button is replaced by a lock icon with an explanatory tooltip. While a
+  model is loading, `llama-server` returns HTTP 503; the app retries and logs one
+  warning until the server is ready.
 
 ## Installation
 

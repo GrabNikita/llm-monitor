@@ -63,6 +63,4 @@ def test_collect_status_without_gpu():
 def test_write_status_writes_json(tmp_path):
     path = tmp_path / "status.json"
     write_status({"gpu": {"utilization": 1}}, path)
-    assert json.loads(path.read_text(encoding="utf-8")) == {
-        "gpu": {"utilization": 1}
-    }
+    assert json.loads(path.read_text(encoding="utf-8")) == {"gpu": {"utilization": 1}}

@@ -7,7 +7,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QCoreApplication, QObject, QTimer
 
-from llmmon.models.providers.ollama import OllamaProvider
+from llmmon.models.providers.registry import ModelProviderRegistry
 from llmmon.resources.providers.gpu.select import select_gpu_provider
 
 logger = logging.getLogger(__name__)
@@ -83,7 +83,7 @@ class StatusExporter(QObject):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._gpu_provider = select_gpu_provider()
-        self._model_provider = OllamaProvider()
+        self._model_provider = ModelProviderRegistry()
         self._timer = QTimer(self)
         self._timer.setInterval(POLL_INTERVAL_MS)
         self._timer.timeout.connect(self._export)

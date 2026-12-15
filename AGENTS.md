@@ -77,7 +77,9 @@ llm-monitor/
 │     ├─ models_renderer.py                 # список моделей: запущенные сверху, кнопка Старт/Стоп
 │     └─ providers/
 │        ├─ base.py                         # интерфейс провайдера моделей (BaseModelProvider, Model)
-│        └─ ollama.py                       # провайдер Ollama: /api/tags, /api/ps, старт/стоп
+│        ├─ ollama.py                       # провайдер Ollama: /api/tags, /api/ps, старт/стоп
+│        ├─ llama_cpp.py                    # провайдер llama.cpp: router mode, /models, load/unload
+│        └─ registry.py                     # агрегация провайдеров и маршрутизация старт/стоп
 └─ tests/
    ├─ test_settings.py
    ├─ test_gpu_provider_select.py
@@ -85,11 +87,13 @@ llm-monitor/
    ├─ test_base_model_provider.py
    ├─ test_models_renderer.py
    ├─ test_ollama_provider.py
+   ├─ test_llama_cpp_provider.py
+   ├─ test_model_provider_registry.py
    ├─ test_pynvml_resource_provider.py
    └─ test_nvidia_smi_resource_provider.py
 ```
 
-Планируется добавить: провайдер llama.cpp (вторым источником).
+Второй источник моделей — llama.cpp (`llama-server` в router mode).
 
 ## 5. Ключевые технические ограничения
 
@@ -97,8 +101,9 @@ llm-monitor/
 - Для трея нужно расширение `ubuntu-appindicators@ubuntu.com` (на машине уже установлено).
 - **GPU-доступ деградирует грациозно**: если NVML/`nvidia-smi` недоступны (например, в песочнице агента) — возвращать `None`, UI показывает «—», приложение не падает.
 - **Ресурс-провайдеры GPU** (`src/llmmon/resources/providers/gpu/`) — единый интерфейс `BaseResourceProvider`: `is_available()`, `get_name()`, `get_total_video_memory()`, `get_used_video_memory()`, `get_gpu_utilization()`. Выбор: `pynvml` → `nvidia-smi` → «—». Провайдеры CPU и RAM будут добавлены в отдельные подпапки `providers/`.
-- Каждый источник моделей — отдельный провайдер с единым интерфейсом. Первый — Ollama; llama.cpp добавить вторым.
+- Каждый источник моделей — отдельный провайдер с единым интерфейсом. Первый — Ollama; второй — llama.cpp. Несколько источников объединяет `ModelProviderRegistry`.
 - Ollama API: `GET /api/tags` (установленные), `GET /api/ps` (запущенные + VRAM/RAM), запуск через keep-alive, остановка через `ollama stop` / API.
+- llama.cpp API (router mode, `llama-server` без указания модели; по умолчанию `http://127.0.0.1:9931`): `GET /models` (установленные и статусы), `POST /models/load`, `POST /models/unload` (с `?wait=1` — ждать завершения процесса). VRAM/RAM доступны в `memory.effective`, если сервер запущен с `--models-memory-margin`.
 - Подпроцессы (`nvidia-smi`, `ollama stop`) запускать без `shell=True`, передавая аргументы списком.
 
 ## 6. Стиль кода
