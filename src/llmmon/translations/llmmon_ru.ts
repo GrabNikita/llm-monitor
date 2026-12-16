@@ -56,6 +56,34 @@
         <source>MB</source>
         <translation>МБ</translation>
     </message>
+    <message>
+        <source>psutil</source>
+        <translation>psutil</translation>
+    </message>
+    <message>
+        <source>/proc/meminfo</source>
+        <translation>/proc/meminfo</translation>
+    </message>
+    <message>
+        <source>hwmon</source>
+        <translation>hwmon</translation>
+    </message>
+    <message>
+        <source>RAM resource provider: {}</source>
+        <translation>Провайдер ресурсов ОЗУ: {}</translation>
+    </message>
+    <message>
+        <source>Total memory: {}</source>
+        <translation>Всего памяти: {}</translation>
+    </message>
+    <message>
+        <source>Used memory: {}</source>
+        <translation>Используется памяти: {}</translation>
+    </message>
+    <message>
+        <source>RAM temperature: {}</source>
+        <translation>Температура ОЗУ: {}</translation>
+    </message>
 </context>
 <context>
     <name>ModelsRenderer</name>
