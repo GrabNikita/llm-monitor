@@ -59,12 +59,9 @@ class TrayIcon(QSystemTrayIcon):
     def _build_menu(self):
         menu = QMenu()
 
+        # Все ресурсы GPU одной строкой: загрузка · температура · VRAM (GB)
         self._gpu_action = menu.addAction("")
         self._gpu_action.setEnabled(False)
-        self._temperature_action = menu.addAction("")
-        self._temperature_action.setEnabled(False)
-        self._vram_action = menu.addAction("")
-        self._vram_action.setEnabled(False)
 
         menu.addSeparator()
 
@@ -99,22 +96,11 @@ class TrayIcon(QSystemTrayIcon):
 
         vram_percent = self._video_memory_percent(used, total)
         self.setIcon(self._render_icon(gpu, vram_percent))
-        self.setToolTip(
-            self._tooltip_text(
-                gpu, used, total, vram_percent, temperature, len(running)
-            )
-        )
-        self._update_menu_texts(gpu, used, total, vram_percent, temperature)
+        self.setToolTip(self._tooltip_text(gpu, used, total, temperature, len(running)))
+        self._update_menu_texts(gpu, used, total, temperature)
 
-    def _update_menu_texts(self, gpu, used, total, percent, temperature):
-        gpu_text = f"{gpu}%" if gpu is not None else NO_DATA
-        self._gpu_action.setText(self.tr("GPU load: {}").format(gpu_text))
-        self._temperature_action.setText(
-            self.tr("GPU temperature: {}").format(self._temperature_text(temperature))
-        )
-        self._vram_action.setText(
-            self.tr("VRAM: {}").format(self._vram_text(used, total, percent))
-        )
+    def _update_menu_texts(self, gpu, used, total, temperature):
+        self._gpu_action.setText(self._gpu_line_text(gpu, used, total, temperature))
         # QAction не получает LanguageChange, поэтому переводим тексты кнопок тут.
         open_text = self.tr("Open window")
         if self._open_action.text() != open_text:
@@ -128,6 +114,14 @@ class TrayIcon(QSystemTrayIcon):
         if used is None or total is None or total <= 0:
             return None
         return round(used / total * 100)
+
+    def _gpu_line_text(self, gpu, used, total, temperature):
+        gpu_text = f"{gpu}%" if gpu is not None else NO_DATA
+        return self.tr("GPU: {} · {} · {}").format(
+            gpu_text,
+            self._temperature_text(temperature),
+            self._vram_text(used, total),
+        )
 
     @staticmethod
     def _temperature_text(temperature):
@@ -183,7 +177,7 @@ class TrayIcon(QSystemTrayIcon):
         painter.end()
         return QIcon(pixmap)
 
-    def _tooltip_text(self, gpu, used, total, percent, temperature, running_count):
+    def _tooltip_text(self, gpu, used, total, temperature, running_count):
         gpu_text = f"{gpu}%" if gpu is not None else NO_DATA
         return "\n".join(
             [
@@ -192,20 +186,15 @@ class TrayIcon(QSystemTrayIcon):
                 self.tr("GPU temperature: {}").format(
                     self._temperature_text(temperature)
                 ),
-                self.tr("VRAM: {}").format(self._vram_text(used, total, percent)),
+                self.tr("VRAM: {}").format(self._vram_text(used, total)),
                 self.tr("Running models: {}").format(running_count),
             ]
         )
 
-    def _vram_text(self, used, total, percent):
-        if percent is None:
-            return NO_DATA
+    def _vram_text(self, used, total):
         if used is None or total is None:
-            return f"{percent}%"
-        return (
-            f"{percent}% "
-            f"({used / _MIB_PER_GIB:.1f}/{total / _MIB_PER_GIB:.0f} {self.tr('GB')})"
-        )
+            return NO_DATA
+        return f"{used / _MIB_PER_GIB:.1f}/{total / _MIB_PER_GIB:.0f} {self.tr('GB')}"
 
     def _show_window(self):
         self._window.show()

@@ -151,6 +151,10 @@
         <translation>VRAM: {}</translation>
     </message>
     <message>
+        <source>GPU: {} · {} · {}</source>
+        <translation>GPU: {} · {} · {}</translation>
+    </message>
+    <message>
         <source>GPU load: {}</source>
         <translation>Загрузка GPU: {}</translation>
     </message>
