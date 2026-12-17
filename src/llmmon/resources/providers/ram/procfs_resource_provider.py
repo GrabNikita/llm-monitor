@@ -44,6 +44,18 @@ class ProcfsResourceProvider(BaseResourceProvider):
     def get_temperature(self) -> int | None:
         return None
 
+    def get_total_swap(self) -> int | None:
+        info = self._read_meminfo()
+        if info is None or "SwapTotal" not in info:
+            return None
+        return info["SwapTotal"] // _KIB_PER_MIB
+
+    def get_used_swap(self) -> int | None:
+        info = self._read_meminfo()
+        if info is None or "SwapTotal" not in info or "SwapFree" not in info:
+            return None
+        return (info["SwapTotal"] - info["SwapFree"]) // _KIB_PER_MIB
+
     def _read_meminfo(self) -> dict[str, int] | None:
         try:
             text = self._meminfo_path.read_text()

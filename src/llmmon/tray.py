@@ -17,6 +17,7 @@ from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
 from llmmon.models.providers.registry import ModelProviderRegistry
 from llmmon.resources.providers.gpu.select import select_gpu_provider
+from llmmon.resources.providers.ram.select import select_ram_provider
 
 logger = logging.getLogger(__name__)
 
@@ -45,6 +46,7 @@ class TrayIcon(QSystemTrayIcon):
         )
 
         self._gpu_provider = select_gpu_provider()
+        self._ram_provider = select_ram_provider()
         self._model_provider = ModelProviderRegistry()
 
         self._build_menu()
@@ -62,6 +64,10 @@ class TrayIcon(QSystemTrayIcon):
         # Все ресурсы GPU одной строкой: загрузка · температура · VRAM (GB)
         self._gpu_action = menu.addAction("")
         self._gpu_action.setEnabled(False)
+
+        # Ресурсы ОЗУ и свопа одной строкой: ОЗУ (GB) · своп (GB)
+        self._ram_action = menu.addAction("")
+        self._ram_action.setEnabled(False)
 
         menu.addSeparator()
 
@@ -94,13 +100,32 @@ class TrayIcon(QSystemTrayIcon):
             logger.exception("Unexpected error reading tray data")
             gpu, used, total, temperature, running = None, None, None, None, []
 
+        ram = self._read_ram_data()
+
         vram_percent = self._video_memory_percent(used, total)
         self.setIcon(self._render_icon(gpu, vram_percent))
         self.setToolTip(self._tooltip_text(gpu, used, total, temperature, len(running)))
-        self._update_menu_texts(gpu, used, total, temperature)
+        self._update_menu_texts(gpu, used, total, temperature, ram)
 
-    def _update_menu_texts(self, gpu, used, total, temperature):
+    def _read_ram_data(self) -> tuple[int | None, ...]:
+        """ОЗУ и своп: (использовано, всего, своп используется, своп всего)."""
+        provider = self._ram_provider
+        if provider is None:
+            return None, None, None, None
+        try:
+            return (
+                provider.get_used_memory(),
+                provider.get_total_memory(),
+                provider.get_used_swap(),
+                provider.get_total_swap(),
+            )
+        except Exception:
+            logger.exception("Unexpected error reading RAM provider data")
+            return None, None, None, None
+
+    def _update_menu_texts(self, gpu, used, total, temperature, ram):
         self._gpu_action.setText(self._gpu_line_text(gpu, used, total, temperature))
+        self._ram_action.setText(self._ram_line_text(*ram))
         # QAction не получает LanguageChange, поэтому переводим тексты кнопок тут.
         open_text = self.tr("Open window")
         if self._open_action.text() != open_text:
@@ -120,7 +145,13 @@ class TrayIcon(QSystemTrayIcon):
         return self.tr("GPU: {} · {} · {}").format(
             gpu_text,
             self._temperature_text(temperature),
-            self._vram_text(used, total),
+            self._memory_pair_text(used, total),
+        )
+
+    def _ram_line_text(self, used, total, swap_used, swap_total):
+        return self.tr("RAM: {} · {}").format(
+            self._memory_pair_text(used, total),
+            self._memory_pair_text(swap_used, swap_total),
         )
 
     @staticmethod
@@ -186,12 +217,13 @@ class TrayIcon(QSystemTrayIcon):
                 self.tr("GPU temperature: {}").format(
                     self._temperature_text(temperature)
                 ),
-                self.tr("VRAM: {}").format(self._vram_text(used, total)),
+                self.tr("VRAM: {}").format(self._memory_pair_text(used, total)),
                 self.tr("Running models: {}").format(running_count),
             ]
         )
 
-    def _vram_text(self, used, total):
+    def _memory_pair_text(self, used, total):
+        """Объём «использовано/всего» в ГиБ; если данных нет — прочерк."""
         if used is None or total is None:
             return NO_DATA
         return f"{used / _MIB_PER_GIB:.1f}/{total / _MIB_PER_GIB:.0f} {self.tr('GB')}"

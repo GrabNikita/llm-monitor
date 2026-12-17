@@ -18,6 +18,23 @@ class _FakeGpu:
         return 8000
 
 
+class _FakeRam:
+    def get_name(self):
+        return "psutil"
+
+    def get_used_memory(self):
+        return 16384
+
+    def get_total_memory(self):
+        return 32768
+
+    def get_used_swap(self):
+        return 1024
+
+    def get_total_swap(self):
+        return 8192
+
+
 class _FakeModels:
     def __init__(self, models):
         self._models = models
@@ -58,6 +75,37 @@ def test_collect_status_without_gpu():
     assert result["gpu"]["utilization"] is None
     assert result["gpu"]["used_video_memory"] is None
     assert result["models"]["running"] == 0
+
+
+def test_collect_status_includes_ram():
+    result = collect_status(_FakeGpu(), _FakeModels([]), _FakeRam())
+    assert result["ram"] == {
+        "name": "psutil",
+        "used_memory": 16384,
+        "total_memory": 32768,
+        "used_swap": 1024,
+        "total_swap": 8192,
+    }
+    assert result["ram_display"] == "RAM 16.0/32 GB · 1.0/8 GB"
+
+
+def test_collect_status_without_ram_provider():
+    result = collect_status(_FakeGpu(), _FakeModels([]))
+    assert result["ram"]["used_memory"] is None
+    assert result["ram_display"] == "RAM — · —"
+
+
+def test_collect_status_with_broken_ram_provider():
+    class _BrokenRam:
+        def get_name(self):
+            return "broken"
+
+        def get_used_memory(self):
+            raise RuntimeError("boom")
+
+    result = collect_status(_FakeGpu(), _FakeModels([]), _BrokenRam())
+    assert result["ram"]["used_memory"] is None
+    assert result["ram_display"] == "RAM — · —"
 
 
 def test_write_status_writes_json(tmp_path):

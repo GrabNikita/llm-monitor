@@ -11,7 +11,7 @@ _MIB = 1024 * 1024
 
 
 class PsutilResourceProvider(BaseResourceProvider):
-    """Общий и занятый объём ОЗУ через psutil.
+    """Общий и занятый объём ОЗУ и свопа через psutil.
 
     Температуру ОЗУ psutil не отдаёт — метод возвращает None
     (её читает HwmonResourceProvider).
@@ -37,6 +37,29 @@ class PsutilResourceProvider(BaseResourceProvider):
 
     def get_temperature(self) -> int | None:
         return None
+
+    def get_total_swap(self) -> int | None:
+        swap = self._swap_memory()
+        if swap is None:
+            return None
+        return int(swap.total) // _MIB
+
+    def get_used_swap(self) -> int | None:
+        swap = self._swap_memory()
+        if swap is None:
+            return None
+        return int(swap.used) // _MIB
+
+    def _swap_memory(self) -> Any | None:
+        try:
+            import psutil
+        except ImportError:
+            return None
+        try:
+            return psutil.swap_memory()
+        except OSError as exc:
+            logger.warning("Error reading swap info via psutil: %s", exc)
+            return None
 
     def _virtual_memory(self) -> Any | None:
         try:

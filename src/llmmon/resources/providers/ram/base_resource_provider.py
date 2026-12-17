@@ -21,3 +21,11 @@ class BaseResourceProvider(ABC):
     @abstractmethod
     def get_temperature(self) -> int | None:
         """Возвращает температуру ОЗУ в градусах Цельсия или None, если данные недоступны."""
+
+    @abstractmethod
+    def get_total_swap(self) -> int | None:
+        """Возвращает общий объём свопа в мегабайтах (МиБ) или None, если данные недоступны."""
+
+    @abstractmethod
+    def get_used_swap(self) -> int | None:
+        """Возвращает используемый объём свопа в мегабайтах (МиБ) или None, если данные недоступны."""

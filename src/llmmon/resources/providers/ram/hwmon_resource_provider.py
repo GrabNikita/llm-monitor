@@ -47,6 +47,12 @@ class HwmonResourceProvider(BaseResourceProvider):
     def get_used_memory(self) -> int | None:
         return None
 
+    def get_total_swap(self) -> int | None:
+        return None
+
+    def get_used_swap(self) -> int | None:
+        return None
+
     def get_temperature(self) -> int | None:
         temperature = self._scan()
         if temperature is None and not self._warned:

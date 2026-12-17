@@ -21,6 +21,7 @@ class ResourcesRenderer(QWidget):
         self.total_video_memory = self._read_total_video_memory()
         self.ram_provider = select_ram_provider()
         self.total_memory = self._read_total_memory()
+        self.total_swap = self._read_total_swap()
         self.init_ui()
         self._start_polling()
 
@@ -37,10 +38,14 @@ class ResourcesRenderer(QWidget):
             return None
         return self.ram_provider.get_total_memory()
 
+    def _read_total_swap(self) -> int | None:
+        if self.ram_provider is None:
+            return None
+        return self.ram_provider.get_total_swap()
+
     def init_ui(self):
         layout = QHBoxLayout(self)
 
-        # Две равные колонки: слева GPU, справа ОЗУ
         gpu_column = QVBoxLayout()
         self.provider_name_label = self._add_label(gpu_column)
         self.gpu_utilization_label = self._add_label(gpu_column)
@@ -51,8 +56,10 @@ class ResourcesRenderer(QWidget):
 
         ram_column = QVBoxLayout()
         self.ram_provider_name_label = self._add_label(ram_column)
-        self.ram_total_memory_label = self._add_label(ram_column)
         self.ram_used_memory_label = self._add_label(ram_column)
+        self.ram_total_memory_label = self._add_label(ram_column)
+        self.ram_used_swap_label = self._add_label(ram_column)
+        self.ram_total_swap_label = self._add_label(ram_column)
         self.ram_temperature_label = self._add_label(ram_column)
         ram_column.addStretch(1)
 
@@ -78,6 +85,7 @@ class ResourcesRenderer(QWidget):
         self.total_video_memory_label.setText(self._total_video_memory_text())
         self.ram_provider_name_label.setText(self._ram_provider_name_text())
         self.ram_total_memory_label.setText(self._total_memory_text())
+        self.ram_total_swap_label.setText(self._total_swap_text())
         self._refresh()
 
     def changeEvent(self, event):
@@ -137,6 +145,20 @@ class ResourcesRenderer(QWidget):
             value = f"{used} {self.tr('MB')}"
         return self.tr("Used memory: {}").format(value)
 
+    def _total_swap_text(self) -> str:
+        if self.total_swap is None:
+            value = NO_DATA
+        else:
+            value = f"{self.total_swap} {self.tr('MB')}"
+        return self.tr("Total swap: {}").format(value)
+
+    def _used_swap_text(self, used: int | None) -> str:
+        if used is None:
+            value = NO_DATA
+        else:
+            value = f"{used} {self.tr('MB')}"
+        return self.tr("Used swap: {}").format(value)
+
     def _ram_temperature_text(self, value: int | None) -> str:
         if value is None:
             text = NO_DATA
@@ -171,18 +193,20 @@ class ResourcesRenderer(QWidget):
         self.gpu_utilization_label.setText(self._gpu_utilization_text(utilization))
         self.gpu_temperature_label.setText(self._gpu_temperature_text(temperature))
 
-        ram_used, ram_temperature = self._read_ram_data()
+        ram_used, ram_temperature, ram_used_swap = self._read_ram_data()
         self.ram_used_memory_label.setText(self._used_memory_text(ram_used))
+        self.ram_used_swap_label.setText(self._used_swap_text(ram_used_swap))
         self.ram_temperature_label.setText(self._ram_temperature_text(ram_temperature))
 
-    def _read_ram_data(self) -> tuple[int | None, int | None]:
+    def _read_ram_data(self) -> tuple[int | None, int | None, int | None]:
         if self.ram_provider is None:
-            return None, None
+            return None, None, None
         try:
             return (
                 self.ram_provider.get_used_memory(),
                 self.ram_provider.get_temperature(),
+                self.ram_provider.get_used_swap(),
             )
         except Exception:
             logger.exception("Unexpected error reading RAM provider data")
-            return None, None
+            return None, None, None

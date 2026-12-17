@@ -8,6 +8,8 @@ MemAvailable:   12601096 kB
 Buffers:           3732 kB
 Cached:        12580860 kB
 SwapCached:            0 kB
+SwapTotal:      4194300 kB
+SwapFree:       3145724 kB
 HugePages_Total:       0
 Hugepagesize:       2048 kB
 """
@@ -54,6 +56,22 @@ def test_ignores_malformed_lines(tmp_path):
     provider = _write_meminfo(tmp_path, text)
     assert provider.get_total_memory() == 15671708 // 1024
     assert provider.get_used_memory() is None
+
+
+def test_get_total_swap_converts_kib_to_mib(tmp_path):
+    provider = _write_meminfo(tmp_path, _SAMPLE_MEMINFO)
+    assert provider.get_total_swap() == 4194300 // 1024
+
+
+def test_get_used_swap_is_total_minus_free(tmp_path):
+    provider = _write_meminfo(tmp_path, _SAMPLE_MEMINFO)
+    assert provider.get_used_swap() == (4194300 - 3145724) // 1024
+
+
+def test_swap_returns_none_without_swap_keys(tmp_path):
+    provider = _write_meminfo(tmp_path, "MemTotal:       15671708 kB\n")
+    assert provider.get_total_swap() is None
+    assert provider.get_used_swap() is None
 
 
 def test_temperature_is_none(tmp_path):

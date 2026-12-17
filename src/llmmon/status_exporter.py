@@ -1,4 +1,4 @@
-"""Экспорт статуса (GPU, модели) в JSON для расширения GNOME Shell."""
+"""Экспорт статуса (GPU, ОЗУ, модели) в JSON для расширения GNOME Shell."""
 
 import json
 import logging
@@ -9,6 +9,7 @@ from PySide6.QtCore import QCoreApplication, QObject, QTimer
 
 from llmmon.models.providers.registry import ModelProviderRegistry
 from llmmon.resources.providers.gpu.select import select_gpu_provider
+from llmmon.resources.providers.ram.select import select_ram_provider
 
 logger = logging.getLogger(__name__)
 
@@ -28,12 +29,9 @@ def _format_display(gpu: dict, running_count: int) -> str:
     utilization = gpu.get("utilization")
     util = f"{utilization}%" if utilization is not None else NO_DATA
 
-    used = gpu.get("used_video_memory")
-    total = gpu.get("total_video_memory")
-    if used is None or total is None:
-        vram = NO_DATA
-    else:
-        vram = f"{used / _MIB_PER_GIB:.1f}/{total / _MIB_PER_GIB:.0f} {_tr('GB')}"
+    vram = _memory_pair_text(
+        gpu.get("used_video_memory"), gpu.get("total_video_memory")
+    )
 
     models = QCoreApplication.translate(
         "StatusExporter", "%n model(s)", "", running_count
@@ -41,7 +39,47 @@ def _format_display(gpu: dict, running_count: int) -> str:
     return _tr("GPU {} · {} · {}").format(util, vram, models)
 
 
-def collect_status(gpu_provider, model_provider) -> dict:
+def _format_ram_display(ram: dict) -> str:
+    memory = _memory_pair_text(ram.get("used_memory"), ram.get("total_memory"))
+    swap = _memory_pair_text(ram.get("used_swap"), ram.get("total_swap"))
+    return _tr("RAM {} · {}").format(memory, swap)
+
+
+def _memory_pair_text(used, total) -> str:
+    """Объём «использовано/всего» в ГиБ; если данных нет — прочерк."""
+    if used is None or total is None:
+        return NO_DATA
+    return f"{used / _MIB_PER_GIB:.1f}/{total / _MIB_PER_GIB:.0f} {_tr('GB')}"
+
+
+def _empty_ram() -> dict:
+    return {
+        "name": None,
+        "used_memory": None,
+        "total_memory": None,
+        "used_swap": None,
+        "total_swap": None,
+    }
+
+
+def _read_ram(ram_provider) -> dict:
+    """Показатели ОЗУ и свопа; без провайдера и при сбое — None по всем полям."""
+    if ram_provider is None:
+        return _empty_ram()
+    try:
+        return {
+            "name": ram_provider.get_name(),
+            "used_memory": ram_provider.get_used_memory(),
+            "total_memory": ram_provider.get_total_memory(),
+            "used_swap": ram_provider.get_used_swap(),
+            "total_swap": ram_provider.get_total_swap(),
+        }
+    except Exception:
+        logger.exception("Unexpected error reading RAM provider data")
+        return _empty_ram()
+
+
+def collect_status(gpu_provider, model_provider, ram_provider=None) -> dict:
     """Собирает показатели в словарь, сериализуемый в JSON."""
     if gpu_provider is not None:
         gpu = {
@@ -58,14 +96,17 @@ def collect_status(gpu_provider, model_provider) -> dict:
             "total_video_memory": None,
         }
 
+    ram = _read_ram(ram_provider)
     running = model_provider.list_running() if model_provider is not None else []
     return {
         "gpu": gpu,
+        "ram": ram,
         "models": {
             "running": len(running),
             "names": [m.name for m in running],
         },
         "display": _format_display(gpu, len(running)),
+        "ram_display": _format_ram_display(ram),
     }
 
 
@@ -83,6 +124,7 @@ class StatusExporter(QObject):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._gpu_provider = select_gpu_provider()
+        self._ram_provider = select_ram_provider()
         self._model_provider = ModelProviderRegistry()
         self._timer = QTimer(self)
         self._timer.setInterval(POLL_INTERVAL_MS)
@@ -92,7 +134,9 @@ class StatusExporter(QObject):
 
     def _export(self):
         try:
-            payload = collect_status(self._gpu_provider, self._model_provider)
+            payload = collect_status(
+                self._gpu_provider, self._model_provider, self._ram_provider
+            )
             write_status(payload)
         except Exception:
             logger.exception("Unexpected error exporting status")

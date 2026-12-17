@@ -63,6 +63,8 @@ def test_memory_methods_return_none(tmp_path):
     provider = HwmonResourceProvider(hwmon_root=tmp_path)
     assert provider.get_total_memory() is None
     assert provider.get_used_memory() is None
+    assert provider.get_total_swap() is None
+    assert provider.get_used_swap() is None
 
 
 def test_get_name(tmp_path):

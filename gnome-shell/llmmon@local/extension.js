@@ -61,7 +61,11 @@ export default class LLMMonitorExtension extends Extension {
                     ? contents
                     : new TextDecoder('utf-8').decode(contents);
                 const data = JSON.parse(json);
-                text = data.display || '—';
+                // GPU-строка обязательна, RAM добавляется только если она есть
+                const ram = data.ram_display;
+                text = data.display
+                    ? (ram ? `${data.display} · ${ram}` : data.display)
+                    : '—';
             }
         } catch (e) {
             // статус ещё не записан или файл повреждён

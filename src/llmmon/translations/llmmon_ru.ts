@@ -84,6 +84,14 @@
         <source>RAM temperature: {}</source>
         <translation>Температура ОЗУ: {}</translation>
     </message>
+    <message>
+        <source>Total swap: {}</source>
+        <translation>Всего свопа: {}</translation>
+    </message>
+    <message>
+        <source>Used swap: {}</source>
+        <translation>Используется свопа: {}</translation>
+    </message>
 </context>
 <context>
     <name>ModelsRenderer</name>
@@ -155,6 +163,10 @@
         <translation>GPU: {} · {} · {}</translation>
     </message>
     <message>
+        <source>RAM: {} · {}</source>
+        <translation>RAM: {} · {}</translation>
+    </message>
+    <message>
         <source>GPU load: {}</source>
         <translation>Загрузка GPU: {}</translation>
     </message>
@@ -176,6 +188,10 @@
     <message>
         <source>GPU {} · {} · {}</source>
         <translation>GPU {} · {} · {}</translation>
+    </message>
+    <message>
+        <source>RAM {} · {}</source>
+        <translation>RAM {} · {}</translation>
     </message>
     <message numerus="yes">
         <source>%n model(s)</source>
