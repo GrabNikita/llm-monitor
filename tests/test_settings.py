@@ -2,7 +2,7 @@
 
 from PySide6.QtCore import QSettings
 
-from llmmon import settings_page
+from llmmon.settings import settings_page
 
 
 def _isolate_settings(tmp_path):

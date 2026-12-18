@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
 )
 
 from llmmon import i18n
+from llmmon.settings.gpu_settings import GpuSettingWidget
 
 LANGUAGE_KEY = "language"
 
@@ -61,8 +62,12 @@ class SettingsPage(QWidget):
         layout.addWidget(self._stack, 1)
         self._section_list.currentRowChanged.connect(self._stack.setCurrentIndex)
 
-        # Пока единственный раздел — язык; он открывается по умолчанию.
+        # Язык открывается по умолчанию (первая строка списка).
         self._add_section("Language", self._build_language_page())
+        self.gpu_widget = GpuSettingWidget(self)
+        self._add_section("GPU", self.gpu_widget)
+        # addItem сам по себе не делает строку текущей и не подсвечивает её.
+        self._section_list.setCurrentRow(0)
 
     def _add_section(self, title: str, page: QWidget):
         item = QListWidgetItem(title, self._section_list)

@@ -3,7 +3,7 @@ from PySide6.QtWidgets import QMainWindow, QStackedWidget, QVBoxLayout, QWidget
 
 from llmmon.models.models_renderer import ModelsRenderer
 from llmmon.resources.resources_renderer import ResourcesRenderer
-from llmmon.settings_page import SettingsPage
+from llmmon.settings.settings_page import SettingsPage
 from llmmon.toolbar import ToolBar
 
 
@@ -39,6 +39,10 @@ class MainWindow(QMainWindow):
 
     def retranslate_ui(self):
         self.setWindowTitle(self.tr("LLM Monitor"))
+
+    @property
+    def settings_page(self) -> SettingsPage:
+        return self._settings_page
 
     def changeEvent(self, event):
         if event.type() == QEvent.Type.LanguageChange:

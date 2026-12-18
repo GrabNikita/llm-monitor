@@ -170,6 +170,10 @@ class StatusExporter(QObject):
         self._timer.start()
         self._export()
 
+    def apply_gpu_settings(self):
+        """Перевыбирает провайдера GPU после изменения настроек."""
+        self._gpu_provider = select_gpu_provider()
+
     def _export(self):
         try:
             payload = collect_status(

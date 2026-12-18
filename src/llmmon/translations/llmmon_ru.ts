@@ -25,9 +25,40 @@
         <source>Language</source>
         <translation>Язык</translation>
     </message>
+    <message>
+        <source>GPU</source>
+        <translation>GPU</translation>
+    </message>
 </context>
 <context>
-    <name>ResourcesRenderer</name>
+    <name>GpuSettingWidget</name>
+    <message>
+        <source>Preferred GPU provider</source>
+        <translation>Предпочтительный провайдер GPU</translation>
+    </message>
+    <message>
+        <source>Show GPU resources in the main window</source>
+        <translation>Показывать ресурсы GPU в главном окне</translation>
+    </message>
+    <message>
+        <source>Show GPU utilization</source>
+        <translation>Показывать загрузку GPU</translation>
+    </message>
+    <message>
+        <source>Show GPU temperature</source>
+        <translation>Показывать температуру GPU</translation>
+    </message>
+    <message>
+        <source>Show used video memory</source>
+        <translation>Показывать используемую видеопамять</translation>
+    </message>
+    <message>
+        <source>Show total video memory</source>
+        <translation>Показывать общий объём видеопамяти</translation>
+    </message>
+</context>
+<context>
+    <name>GpuResourcesWidget</name>
     <message>
         <source>NVML (pynvml)</source>
         <translation>NVML (pynvml)</translation>
@@ -56,6 +87,13 @@
         <source>GPU temperature: {}</source>
         <translation>Температура GPU: {}</translation>
     </message>
+    <message>
+        <source>MB</source>
+        <translation>МБ</translation>
+    </message>
+</context>
+<context>
+    <name>ResourcesRenderer</name>
     <message>
         <source>MB</source>
         <translation>МБ</translation>

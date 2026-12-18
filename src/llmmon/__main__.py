@@ -2,7 +2,8 @@ import sys
 
 from PySide6.QtWidgets import QApplication
 
-from llmmon import i18n, settings_page
+from llmmon import i18n
+from llmmon.settings import settings_page
 from llmmon.status_exporter import StatusExporter
 from llmmon.tray import TrayIcon
 from llmmon.window import MainWindow
@@ -27,6 +28,13 @@ def main():
 
     window.status_exporter = StatusExporter(window)
     window.show_window_watcher = ShowWindowWatcher(window)
+
+    # Изменения настроек GPU применяются сразу: провайдер перевыбирается
+    # в трее и экспортере статуса, а в главном окне ещё и меняется видимость.
+    gpu_settings = window.settings_page.gpu_widget.gpu_settings
+    gpu_settings.changed.connect(tray.apply_gpu_settings)
+    gpu_settings.changed.connect(window.status_exporter.apply_gpu_settings)
+    gpu_settings.changed.connect(window.resource_renderer.gpu_widget.apply_gpu_settings)
 
     sys.exit(app.exec())
 

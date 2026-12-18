@@ -57,7 +57,9 @@ llm-monitor/
 │  ├─ __main__.py                          # точка входа: `uv run llmmon`
 │  ├─ window.py                            # главное окно: QStackedWidget (ресурсы / настройки)
 │  ├─ toolbar.py                           # шапка окна: кнопка-шестерёнка для переключения страниц
-│  ├─ settings_page.py                     # настройки: выбор/сохранение языка (применяется сразу)
+│  ├─ settings/
+│  │  ├─ settings_page.py                  # страница настроек: разделы, встраивает GPU-виджет
+│  │  └─ gpu_settings.py                   # логика и виджет раздела настроек GPU
 │  ├─ i18n.py                              # локализация: применение QTranslator (переводы)
 │  ├─ tray.py                              # системный трей: иконка (GPU% + число моделей), меню
 │  ├─ status_exporter.py                   # пишет статус в JSON для расширения GNOME Shell
@@ -66,7 +68,9 @@ llm-monitor/
 │  │  ├─ llmmon_en.ts                      # английские формы множественного числа (%n)
 │  │  └─ llmmon_ru.ts                      # переводы (Qt Linguist; .qm компилируется lrelease)
 │  ├─ resources/
-│  │  ├─ resources_renderer.py             # панель ресурсов: опрос GPU-провайдера и вывод
+│  │  ├─ resources_renderer.py             # панель ресурсов: RAM и CPU (GPU — в gpu/)
+│  │  ├─ gpu/
+│  │  │  └─ gpu_resources_widget.py        # виджет ресурсов GPU в главном окне
 │  │  └─ providers/
 │  │     └─ gpu/                            # провайдеры GPU (CPU и RAM — отдельно)
 │  │        ├─ base_resource_provider.py    # интерфейс ресурс-провайдера GPU

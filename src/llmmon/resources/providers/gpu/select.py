@@ -1,4 +1,4 @@
-"""Выбор доступного провайдера ресурсов GPU."""
+"""Выбор доступного провайдера ресурсов GPU с учётом настроек пользователя."""
 
 import logging
 
@@ -9,19 +9,35 @@ from llmmon.resources.providers.gpu.nvidia_smi_resource_provider import (
 from llmmon.resources.providers.gpu.pynvml_resource_provider import (
     PynvmlResourceProvider,
 )
+from llmmon.settings import gpu_settings
 
 logger = logging.getLogger(__name__)
 
 
+def available_gpu_providers() -> list[BaseResourceProvider]:
+    """Все доступные провайдеры GPU в порядке приоритета (NVML → nvidia-smi)."""
+    providers = (PynvmlResourceProvider(), NvidiaSMIResourceProvider())
+    return [provider for provider in providers if provider.is_available()]
+
+
 def select_gpu_provider() -> BaseResourceProvider | None:
-    """Возвращает первый доступный провайдер GPU: NVML → nvidia-smi → None."""
-    provider = PynvmlResourceProvider()
-    if provider.is_available():
-        return provider
+    """Возвращает предпочтительный доступный провайдер GPU.
 
-    provider = NvidiaSMIResourceProvider()
-    if provider.is_available():
-        return provider
+    Предпочтительный провайдер берётся из настроек; если он недоступен
+    (или не задан), возвращается первый доступный: NVML → nvidia-smi → None.
+    """
+    providers = available_gpu_providers()
+    if not providers:
+        logger.warning("No GPU resource provider is available")
+        return None
 
-    logger.warning("No GPU resource provider is available")
-    return None
+    preferred = gpu_settings.preferred_gpu_provider()
+    if preferred:
+        for provider in providers:
+            if provider.get_name() == preferred:
+                return provider
+        logger.warning(
+            "Preferred GPU provider %r is unavailable, falling back to auto",
+            preferred,
+        )
+    return providers[0]

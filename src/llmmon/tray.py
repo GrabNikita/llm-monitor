@@ -60,6 +60,11 @@ class TrayIcon(QSystemTrayIcon):
     def is_available(self) -> bool:
         return self.available
 
+    def apply_gpu_settings(self):
+        """Перевыбирает провайдера GPU после изменения настроек."""
+        self._gpu_provider = select_gpu_provider()
+        self._refresh()
+
     def _build_menu(self):
         menu = QMenu()
 
