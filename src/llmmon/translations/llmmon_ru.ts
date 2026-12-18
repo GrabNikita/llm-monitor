@@ -14,6 +14,10 @@
         <source>Settings</source>
         <translation>Настройки</translation>
     </message>
+    <message>
+        <source>Close settings</source>
+        <translation>Закрыть настройки</translation>
+    </message>
 </context>
 <context>
     <name>SettingsPage</name>
