@@ -3,6 +3,7 @@ import logging
 from PySide6.QtCore import QEvent, Qt, QTimer
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
+from llmmon.resources.providers.cpu.select import select_cpu_provider
 from llmmon.resources.providers.gpu.base_resource_provider import BaseResourceProvider
 from llmmon.resources.providers.gpu.select import select_gpu_provider
 from llmmon.resources.providers.ram.select import select_ram_provider
@@ -22,6 +23,7 @@ class ResourcesRenderer(QWidget):
         self.ram_provider = select_ram_provider()
         self.total_memory = self._read_total_memory()
         self.total_swap = self._read_total_swap()
+        self.cpu_provider = select_cpu_provider()
         self.init_ui()
         self._start_polling()
 
@@ -44,8 +46,10 @@ class ResourcesRenderer(QWidget):
         return self.ram_provider.get_total_swap()
 
     def init_ui(self):
-        layout = QHBoxLayout(self)
+        layout = QVBoxLayout(self)
 
+        # Верхний ряд: GPU и ОЗУ по 50% ширины
+        top_row = QHBoxLayout()
         gpu_column = QVBoxLayout()
         self.provider_name_label = self._add_label(gpu_column)
         self.gpu_utilization_label = self._add_label(gpu_column)
@@ -63,8 +67,21 @@ class ResourcesRenderer(QWidget):
         self.ram_temperature_label = self._add_label(ram_column)
         ram_column.addStretch(1)
 
-        layout.addLayout(gpu_column, 1)
-        layout.addLayout(ram_column, 1)
+        top_row.addLayout(gpu_column, 1)
+        top_row.addLayout(ram_column, 1)
+        layout.addLayout(top_row)
+
+        # Нижний ряд: CPU под GPU и ОЗУ, тоже 50% ширины
+        cpu_column = QVBoxLayout()
+        self.cpu_provider_name_label = self._add_label(cpu_column)
+        self.cpu_utilization_label = self._add_label(cpu_column)
+        self.cpu_temperature_label = self._add_label(cpu_column)
+        cpu_column.addStretch(1)
+
+        bottom_row = QHBoxLayout()
+        bottom_row.addLayout(cpu_column, 1)
+        bottom_row.addStretch(1)
+        layout.addLayout(bottom_row)
 
         self.setLayout(layout)
         self.retranslate_ui()
@@ -86,6 +103,7 @@ class ResourcesRenderer(QWidget):
         self.ram_provider_name_label.setText(self._ram_provider_name_text())
         self.ram_total_memory_label.setText(self._total_memory_text())
         self.ram_total_swap_label.setText(self._total_swap_text())
+        self.cpu_provider_name_label.setText(self._cpu_provider_name_text())
         self._refresh()
 
     def changeEvent(self, event):
@@ -166,6 +184,26 @@ class ResourcesRenderer(QWidget):
             text = f"{value} °C"
         return self.tr("RAM temperature: {}").format(text)
 
+    def _cpu_provider_name_text(self) -> str:
+        name = (
+            self.cpu_provider.get_name() if self.cpu_provider is not None else NO_DATA
+        )
+        return self.tr("CPU resource provider: {}").format(self.tr(name))
+
+    def _cpu_utilization_text(self, value: int | None) -> str:
+        if value is None:
+            text = NO_DATA
+        else:
+            text = f"{value} %"
+        return self.tr("CPU utilization: {}").format(text)
+
+    def _cpu_temperature_text(self, value: int | None) -> str:
+        if value is None:
+            text = NO_DATA
+        else:
+            text = f"{value} °C"
+        return self.tr("CPU temperature: {}").format(text)
+
     def _start_polling(self):
         self.timer = QTimer(self)
         self.timer.setInterval(POLL_INTERVAL_MS)
@@ -197,6 +235,22 @@ class ResourcesRenderer(QWidget):
         self.ram_used_memory_label.setText(self._used_memory_text(ram_used))
         self.ram_used_swap_label.setText(self._used_swap_text(ram_used_swap))
         self.ram_temperature_label.setText(self._ram_temperature_text(ram_temperature))
+
+        cpu_utilization, cpu_temperature = self._read_cpu_data()
+        self.cpu_utilization_label.setText(self._cpu_utilization_text(cpu_utilization))
+        self.cpu_temperature_label.setText(self._cpu_temperature_text(cpu_temperature))
+
+    def _read_cpu_data(self) -> tuple[int | None, int | None]:
+        if self.cpu_provider is None:
+            return None, None
+        try:
+            return (
+                self.cpu_provider.get_cpu_utilization(),
+                self.cpu_provider.get_temperature(),
+            )
+        except Exception:
+            logger.exception("Unexpected error reading CPU provider data")
+            return None, None
 
     def _read_ram_data(self) -> tuple[int | None, int | None, int | None]:
         if self.ram_provider is None:

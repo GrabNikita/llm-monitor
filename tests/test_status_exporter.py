@@ -35,6 +35,17 @@ class _FakeRam:
         return 8192
 
 
+class _FakeCpu:
+    def get_name(self):
+        return "psutil"
+
+    def get_cpu_utilization(self):
+        return 23
+
+    def get_temperature(self):
+        return 55
+
+
 class _FakeModels:
     def __init__(self, models):
         self._models = models
@@ -106,6 +117,35 @@ def test_collect_status_with_broken_ram_provider():
     result = collect_status(_FakeGpu(), _FakeModels([]), _BrokenRam())
     assert result["ram"]["used_memory"] is None
     assert result["ram_display"] == "RAM — · —"
+
+
+def test_collect_status_includes_cpu():
+    result = collect_status(_FakeGpu(), _FakeModels([]), _FakeRam(), _FakeCpu())
+    assert result["cpu"] == {
+        "name": "psutil",
+        "utilization": 23,
+        "temperature": 55,
+    }
+    assert result["cpu_display"] == "CPU 23% · 55 °C"
+
+
+def test_collect_status_without_cpu_provider():
+    result = collect_status(_FakeGpu(), _FakeModels([]))
+    assert result["cpu"]["utilization"] is None
+    assert result["cpu_display"] == "CPU — · —"
+
+
+def test_collect_status_with_broken_cpu_provider():
+    class _BrokenCpu:
+        def get_name(self):
+            return "broken"
+
+        def get_cpu_utilization(self):
+            raise RuntimeError("boom")
+
+    result = collect_status(_FakeGpu(), _FakeModels([]), None, _BrokenCpu())
+    assert result["cpu"]["utilization"] is None
+    assert result["cpu_display"] == "CPU — · —"
 
 
 def test_write_status_writes_json(tmp_path):

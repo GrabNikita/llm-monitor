@@ -92,6 +92,22 @@
         <source>Used swap: {}</source>
         <translation>Используется свопа: {}</translation>
     </message>
+    <message>
+        <source>CPU resource provider: {}</source>
+        <translation>Провайдер ресурсов CPU: {}</translation>
+    </message>
+    <message>
+        <source>CPU utilization: {}</source>
+        <translation>Загрузка CPU: {}</translation>
+    </message>
+    <message>
+        <source>CPU temperature: {}</source>
+        <translation>Температура CPU: {}</translation>
+    </message>
+    <message>
+        <source>/proc/stat</source>
+        <translation>/proc/stat</translation>
+    </message>
 </context>
 <context>
     <name>ModelsRenderer</name>
@@ -167,6 +183,10 @@
         <translation>RAM: {} · {}</translation>
     </message>
     <message>
+        <source>CPU: {} · {}</source>
+        <translation>CPU: {} · {}</translation>
+    </message>
+    <message>
         <source>GPU load: {}</source>
         <translation>Загрузка GPU: {}</translation>
     </message>
@@ -192,6 +212,10 @@
     <message>
         <source>RAM {} · {}</source>
         <translation>RAM {} · {}</translation>
+    </message>
+    <message>
+        <source>CPU {} · {}</source>
+        <translation>CPU {} · {}</translation>
     </message>
     <message numerus="yes">
         <source>%n model(s)</source>

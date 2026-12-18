@@ -16,6 +16,7 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
 from llmmon.models.providers.registry import ModelProviderRegistry
+from llmmon.resources.providers.cpu.select import select_cpu_provider
 from llmmon.resources.providers.gpu.select import select_gpu_provider
 from llmmon.resources.providers.ram.select import select_ram_provider
 
@@ -47,6 +48,7 @@ class TrayIcon(QSystemTrayIcon):
 
         self._gpu_provider = select_gpu_provider()
         self._ram_provider = select_ram_provider()
+        self._cpu_provider = select_cpu_provider()
         self._model_provider = ModelProviderRegistry()
 
         self._build_menu()
@@ -68,6 +70,10 @@ class TrayIcon(QSystemTrayIcon):
         # Ресурсы ОЗУ и свопа одной строкой: ОЗУ (GB) · своп (GB)
         self._ram_action = menu.addAction("")
         self._ram_action.setEnabled(False)
+
+        # Ресурсы CPU одной строкой: загрузка · температура
+        self._cpu_action = menu.addAction("")
+        self._cpu_action.setEnabled(False)
 
         menu.addSeparator()
 
@@ -101,11 +107,28 @@ class TrayIcon(QSystemTrayIcon):
             gpu, used, total, temperature, running = None, None, None, None, []
 
         ram = self._read_ram_data()
+        cpu = self._read_cpu_data()
 
         vram_percent = self._video_memory_percent(used, total)
         self.setIcon(self._render_icon(gpu, vram_percent))
-        self.setToolTip(self._tooltip_text(gpu, used, total, temperature, len(running)))
-        self._update_menu_texts(gpu, used, total, temperature, ram)
+        self.setToolTip(
+            self._tooltip_text(gpu, used, total, temperature, len(running), cpu)
+        )
+        self._update_menu_texts(gpu, used, total, temperature, ram, cpu)
+
+    def _read_cpu_data(self) -> tuple[int | None, int | None]:
+        """CPU: (загрузка %, температура °C)."""
+        provider = self._cpu_provider
+        if provider is None:
+            return None, None
+        try:
+            return (
+                provider.get_cpu_utilization(),
+                provider.get_temperature(),
+            )
+        except Exception:
+            logger.exception("Unexpected error reading CPU provider data")
+            return None, None
 
     def _read_ram_data(self) -> tuple[int | None, ...]:
         """ОЗУ и своп: (использовано, всего, своп используется, своп всего)."""
@@ -123,9 +146,10 @@ class TrayIcon(QSystemTrayIcon):
             logger.exception("Unexpected error reading RAM provider data")
             return None, None, None, None
 
-    def _update_menu_texts(self, gpu, used, total, temperature, ram):
+    def _update_menu_texts(self, gpu, used, total, temperature, ram, cpu):
         self._gpu_action.setText(self._gpu_line_text(gpu, used, total, temperature))
         self._ram_action.setText(self._ram_line_text(*ram))
+        self._cpu_action.setText(self._cpu_line_text(*cpu))
         # QAction не получает LanguageChange, поэтому переводим тексты кнопок тут.
         open_text = self.tr("Open window")
         if self._open_action.text() != open_text:
@@ -152,6 +176,13 @@ class TrayIcon(QSystemTrayIcon):
         return self.tr("RAM: {} · {}").format(
             self._memory_pair_text(used, total),
             self._memory_pair_text(swap_used, swap_total),
+        )
+
+    def _cpu_line_text(self, utilization, temperature):
+        utilization_text = f"{utilization}%" if utilization is not None else NO_DATA
+        return self.tr("CPU: {} · {}").format(
+            utilization_text,
+            self._temperature_text(temperature),
         )
 
     @staticmethod
@@ -208,8 +239,10 @@ class TrayIcon(QSystemTrayIcon):
         painter.end()
         return QIcon(pixmap)
 
-    def _tooltip_text(self, gpu, used, total, temperature, running_count):
+    def _tooltip_text(self, gpu, used, total, temperature, running_count, cpu):
         gpu_text = f"{gpu}%" if gpu is not None else NO_DATA
+        cpu_utilization, cpu_temperature = cpu
+        cpu_text = f"{cpu_utilization}%" if cpu_utilization is not None else NO_DATA
         return "\n".join(
             [
                 self.tr("LLM Monitor"),
@@ -218,6 +251,10 @@ class TrayIcon(QSystemTrayIcon):
                     self._temperature_text(temperature)
                 ),
                 self.tr("VRAM: {}").format(self._memory_pair_text(used, total)),
+                self.tr("CPU: {} · {}").format(
+                    cpu_text,
+                    self._temperature_text(cpu_temperature),
+                ),
                 self.tr("Running models: {}").format(running_count),
             ]
         )

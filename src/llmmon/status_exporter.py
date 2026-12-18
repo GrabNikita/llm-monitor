@@ -1,4 +1,4 @@
-"""Экспорт статуса (GPU, ОЗУ, модели) в JSON для расширения GNOME Shell."""
+"""Экспорт статуса (GPU, ОЗУ, CPU, модели) в JSON для расширения GNOME Shell."""
 
 import json
 import logging
@@ -8,6 +8,7 @@ from pathlib import Path
 from PySide6.QtCore import QCoreApplication, QObject, QTimer
 
 from llmmon.models.providers.registry import ModelProviderRegistry
+from llmmon.resources.providers.cpu.select import select_cpu_provider
 from llmmon.resources.providers.gpu.select import select_gpu_provider
 from llmmon.resources.providers.ram.select import select_ram_provider
 
@@ -45,6 +46,14 @@ def _format_ram_display(ram: dict) -> str:
     return _tr("RAM {} · {}").format(memory, swap)
 
 
+def _format_cpu_display(cpu: dict) -> str:
+    utilization = cpu.get("utilization")
+    util = f"{utilization}%" if utilization is not None else NO_DATA
+    temperature = cpu.get("temperature")
+    temp = f"{temperature} °C" if temperature is not None else NO_DATA
+    return _tr("CPU {} · {}").format(util, temp)
+
+
 def _memory_pair_text(used, total) -> str:
     """Объём «использовано/всего» в ГиБ; если данных нет — прочерк."""
     if used is None or total is None:
@@ -79,7 +88,32 @@ def _read_ram(ram_provider) -> dict:
         return _empty_ram()
 
 
-def collect_status(gpu_provider, model_provider, ram_provider=None) -> dict:
+def _empty_cpu() -> dict:
+    return {
+        "name": None,
+        "utilization": None,
+        "temperature": None,
+    }
+
+
+def _read_cpu(cpu_provider) -> dict:
+    """Показатели CPU; без провайдера и при сбое — None по всем полям."""
+    if cpu_provider is None:
+        return _empty_cpu()
+    try:
+        return {
+            "name": cpu_provider.get_name(),
+            "utilization": cpu_provider.get_cpu_utilization(),
+            "temperature": cpu_provider.get_temperature(),
+        }
+    except Exception:
+        logger.exception("Unexpected error reading CPU provider data")
+        return _empty_cpu()
+
+
+def collect_status(
+    gpu_provider, model_provider, ram_provider=None, cpu_provider=None
+) -> dict:
     """Собирает показатели в словарь, сериализуемый в JSON."""
     if gpu_provider is not None:
         gpu = {
@@ -97,16 +131,19 @@ def collect_status(gpu_provider, model_provider, ram_provider=None) -> dict:
         }
 
     ram = _read_ram(ram_provider)
+    cpu = _read_cpu(cpu_provider)
     running = model_provider.list_running() if model_provider is not None else []
     return {
         "gpu": gpu,
         "ram": ram,
+        "cpu": cpu,
         "models": {
             "running": len(running),
             "names": [m.name for m in running],
         },
         "display": _format_display(gpu, len(running)),
         "ram_display": _format_ram_display(ram),
+        "cpu_display": _format_cpu_display(cpu),
     }
 
 
@@ -125,6 +162,7 @@ class StatusExporter(QObject):
         super().__init__(parent)
         self._gpu_provider = select_gpu_provider()
         self._ram_provider = select_ram_provider()
+        self._cpu_provider = select_cpu_provider()
         self._model_provider = ModelProviderRegistry()
         self._timer = QTimer(self)
         self._timer.setInterval(POLL_INTERVAL_MS)
@@ -135,7 +173,10 @@ class StatusExporter(QObject):
     def _export(self):
         try:
             payload = collect_status(
-                self._gpu_provider, self._model_provider, self._ram_provider
+                self._gpu_provider,
+                self._model_provider,
+                self._ram_provider,
+                self._cpu_provider,
             )
             write_status(payload)
         except Exception:
