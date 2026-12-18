@@ -1,10 +1,13 @@
-from PySide6.QtCore import QEvent, QSettings
+from PySide6.QtCore import QEvent, QSettings, Qt
 from PySide6.QtWidgets import (
     QButtonGroup,
     QFormLayout,
     QHBoxLayout,
     QLabel,
+    QListWidget,
+    QListWidgetItem,
     QRadioButton,
+    QStackedWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -12,6 +15,8 @@ from PySide6.QtWidgets import (
 from llmmon import i18n
 
 LANGUAGE_KEY = "language"
+
+SECTION_WIDTH = 180
 
 
 def current_language() -> str:
@@ -30,7 +35,10 @@ def set_language(lang: str) -> None:
 
 
 class SettingsPage(QWidget):
-    """Страница настроек; изменения применяются и сохраняются сразу."""
+    """Страница настроек: слева список разделов, справа их контент.
+
+    Изменения применяются и сохраняются сразу.
+    """
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -40,13 +48,37 @@ class SettingsPage(QWidget):
         self.retranslate_ui()
 
     def init_ui(self):
-        layout = QVBoxLayout(self)
+        layout = QHBoxLayout(self)
+
+        # Левая колонка: список разделов настроек.
+        self._section_list = QListWidget(self)
+        self._section_list.setFixedWidth(SECTION_WIDTH)
+        layout.addWidget(self._section_list)
+
+        # Правая часть: контент выбранного раздела; строка списка соответствует
+        # странице стека.
+        self._stack = QStackedWidget(self)
+        layout.addWidget(self._stack, 1)
+        self._section_list.currentRowChanged.connect(self._stack.setCurrentIndex)
+
+        # Пока единственный раздел — язык; он открывается по умолчанию.
+        self._add_section("Language", self._build_language_page())
+
+    def _add_section(self, title: str, page: QWidget):
+        item = QListWidgetItem(title, self._section_list)
+        # Исходный заголовок храним для retranslate_ui при смене языка.
+        item.setData(Qt.ItemDataRole.UserRole, title)
+        self._stack.addWidget(page)
+
+    def _build_language_page(self) -> QWidget:
+        page = QWidget(self)
+        layout = QVBoxLayout(page)
 
         form = QFormLayout()
         layout.addLayout(form)
 
         # Настройка «Язык»: подпись слева, радио-кнопки справа в одну строку.
-        radio_container = QWidget(self)
+        radio_container = QWidget(page)
         radio_layout = QHBoxLayout(radio_container)
         radio_layout.setContentsMargins(0, 0, 0, 0)
 
@@ -64,11 +96,11 @@ class SettingsPage(QWidget):
 
         radio_layout.addStretch(1)
 
-        self.language_label = QLabel(self)
+        self.language_label = QLabel(page)
         form.addRow(self.language_label, radio_container)
 
         layout.addStretch(1)
-        self.setLayout(layout)
+        return page
 
     def load_settings(self):
         radio = self._radio_buttons.get(current_language())
@@ -77,6 +109,9 @@ class SettingsPage(QWidget):
 
     def retranslate_ui(self):
         self.language_label.setText(self.tr("Language"))
+        for i in range(self._section_list.count()):
+            item = self._section_list.item(i)
+            item.setText(self.tr(item.data(Qt.ItemDataRole.UserRole)))
 
     def _on_language_toggled(self, checked, code):
         # Реагируем только на включение радио-кнопки, не на её выключение.
